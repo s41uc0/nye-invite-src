@@ -167,7 +167,6 @@
     body.docked .ic.big,body.docked .step[data-step="done"] .hint{display:none}
     body.docked .title{font-size:1.05rem}
     body.docked .done-actions{margin-top:.25rem;gap:.35rem}
-    body.docked .paid{font-size:.8rem;padding:.25rem}
     body.docked .again{font-size:.68rem}
     body.docked .go.chat,body.docked .ghost.sec.edit{min-height:2.5em;font-size:.85rem}
     body.docked .step.center{gap:.1rem}
@@ -217,7 +216,6 @@
   .go.chat .ic,.ghost.sec.edit .ic{width:1.2em;height:1.2em;color:inherit}
   button.again{background:none;border:0;padding:var(--space-xs);cursor:pointer;font-family:inherit;opacity:.7}
   .altbox{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs);max-width:28rem}
-  .paid{color:var(--ok);font-weight:600;margin:0}
 </style>
 </head>
 <body>
@@ -247,7 +245,7 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V17H5.5A2.5 2.5 0 0 1 3 14.5V7a2.5 2.5 0 0 1 2.5-2.5z"/><path d="M8 9.5h8M8 12.5h5"/></g></symbol>
   <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.2L16.3 4.5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z"/><path d="M14.5 6.3l3.2 3.2"/></g></symbol>
   <symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 8.2v7.6" stroke-dasharray="1.4 2.2"/></g></symbol>
-  <symbol id="i-burst" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8v4M12 17.2v4M2.8 12h4M17.2 12h4M5.5 5.5l2.8 2.8M15.7 15.7l2.8 2.8M18.5 5.5l-2.8 2.8M8.3 15.7l-2.8 2.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 12.6l4.6 4.6L19.2 7.2"/></g></symbol>
 </svg>
 <div id="stars" aria-hidden="true"></div>
 <div id="cd" aria-hidden="true"><div class="cd-ring"></div><div class="cd-num" id="cdnum"></div><div class="cd-msg" id="cdmsg"></div><div class="cd-sub" id="cdsub"></div></div>
@@ -340,10 +338,9 @@
 
   <!-- confirmation -->
   <section class="step center" data-step="done" hidden>
-    <svg class="ic big" aria-hidden="true"><use href="#i-burst"/></svg>
+    <svg class="ic big" aria-hidden="true"><use href="#i-check"/></svg>
     <div class="head"><h2 class="title" data-i="doneTitle"></h2><p class="hint" data-i="doneSub"></p></div>
     <div class="done-actions">
-      <p class="paid" id="paidMsg" data-i="paidMsg" hidden></p>
       <p class="pay-text" id="payText" hidden></p>
       <button type="button" class="go" id="payBtn" hidden></button>
       <a class="go chat" id="chatLink" target="_blank" rel="noopener noreferrer" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span data-i="chatLink"></span></a>
@@ -376,7 +373,7 @@ const I18N = {
     yes:"Yes", no:"No", next:"Continue",
     count:n=>`<b>${n}</b> people said they're coming`,
     doneTitle:"You're on the list", doneSub:"See you at 9!", chatLink:"Join the group chat", edit:"Change my answers",
-    paidMsg:"Paid ✓ Thanks!", payText:p=>`Last thing: pay your €${p} via iDEAL and your spot is locked in.`, payBtn:p=>`Pay €${p} via iDEAL`,
+    payText:p=>`Last thing: pay your €${p} via iDEAL and your spot is locked in.`, payBtn:p=>`Pay €${p} via iDEAL`,
     go:"Count me in", update:"Save", needName:"Put your name in first.",
     saveErr:"Didn't save. Check your connection and try again.", payErr:"Couldn't open the payment. Try again in a minute.", payTitle:"One last thing", payFirstText:p=>`Pay your €${p} via Tikkie, it opens in a new tab. You're on the list the moment you open it.`, payFirstBtn:p=>`Pay €${p} via Tikkie`, tikkieAgain:"Open Tikkie again", altLink:"Can't use Tikkie? (like from the UK)", altDefault:"No stress, we'll sort it another way, like a bank transfer. Tap below and we'll message you the details.", altGo:"Put me on the list",
     offline:"Can't reach the server right now."
@@ -391,7 +388,7 @@ const I18N = {
     yes:"Ja", no:"Nee", next:"Verder",
     count:n=>`<b>${n}</b> mensen hebben gezegd dat ze komen`,
     doneTitle:"Je staat op de lijst", doneSub:"Tot 21:00!", chatLink:"Hop in de groepschat", edit:"Antwoorden aanpassen",
-    paidMsg:"Betaald ✓ Bedankt!", payText:p=>`Nog even je €${p} betalen met iDEAL en je plek is geregeld.`, payBtn:p=>`Betaal €${p} met iDEAL`,
+    payText:p=>`Nog even je €${p} betalen met iDEAL en je plek is geregeld.`, payBtn:p=>`Betaal €${p} met iDEAL`,
     go:"Ik kom", update:"Opslaan", needName:"Vul eerst je naam in.",
     saveErr:"Opslaan lukte niet. Check je verbinding en probeer het nog eens.", payErr:"Betalen openen lukte niet. Probeer het zo nog eens.", payTitle:"Nog één ding", payFirstText:p=>`Betaal je €${p} via Tikkie, die opent in een nieuw tabblad. Je staat op de lijst zodra je hem opent.`, payFirstBtn:p=>`Betaal €${p} via Tikkie`, tikkieAgain:"Tikkie opnieuw openen", altLink:"Geen Tikkie? (bijv. vanuit het VK)", altDefault:"Geen stress, we regelen het op een andere manier, bijvoorbeeld een overschrijving. Tik hieronder en we sturen je de gegevens.", altGo:"Zet me op de lijst",
     offline:"Geen verbinding met de server."
@@ -513,7 +510,7 @@ async function goTo(step,dir){
     setTimeout(()=>nu.forEach(e=>{e.classList.remove('fx-in');e.style.removeProperty('--d')}),400+nu.length*50);
     moving=false;if(queued){const q=queued;queued=null;goTo(q[0],q[1])}
   }else{state.step=step;state.dir=dir||'fwd';setMsg(null);renderStep()}
-  if(step==='done'&&moved)window.__music&&__music.happy();
+  if(step==='done'&&moved){if(window.__nyeReturn){window.__nyeReturn=false;window.__music&&__music.journey()}else window.__music&&__music.happy()}   // someone coming back replays the whole score instead of getting the chime
   if(step==='done'&&moved&&dir!=='none'&&!document.hidden){returning=false;window.__fx&&__fx.finale(false);window.__sfx&&__sfx.boom()}   // reached the end with the page in view: a volley right away (from a background tab it waits for the return)                                              // signed up: the music turns happy
   if(moved&&dir!=='none'&&prevStep!=='intro'&&step!=='done'){window.__fx&&__fx.shoot(step==='pay'?5:3,110);window.__sfx&&__sfx.boom()}}   // a small boom per page; none for the invite page, and the confirmation has its own   // a small boom on every page change
 
@@ -630,7 +627,6 @@ function renderDone(){
   const paid=!!(state.me&&state.me.paid),ag=$('tikkieAgain');
   ag.hidden=!(state.payFirst&&/^https:\/\//.test(state.payUrl||''));if(!ag.hidden){ag.href=state.payUrl;ag.textContent=t('tikkieAgain')}
   const cl=$('chatLink'),cu=state.me&&state.me.chatUrl;cl.hidden=!/^https:\/\//.test(cu||'');if(!cl.hidden)cl.href=cu;   // the group chat link, only for people who are on the list
-  $('paidMsg').hidden=!paid;
   const canPay=!paid&&state.pay&&!state.payFirst;
   $('payText').hidden=!canPay;$('payBtn').hidden=!canPay;
   if(canPay){$('payText').textContent=t('payText',state.price);$('payBtn').textContent=t('payBtn',state.price)}
@@ -766,7 +762,7 @@ async function init(){
   try{await refreshState();KIND_LIST.forEach(renderField);renderCount()}catch(e){setMsg(()=>t('offline'),'err')}
   try{
     const me=await api('api/me?id='+guestId);
-    if(!$('name').value.trim()&&(state.step==='prefs'||state.step==='intro')){applyMe(me);renderAll();goTo('done','none')} // returning guest: confirmation first, "Edit" is one tap away
+    if(!$('name').value.trim()&&(state.step==='prefs'||state.step==='intro')){applyMe(me);renderAll();window.__nyeReturn=true;goTo('done','none')} // returning guest: confirmation first, "Edit" is one tap away
     else state.me=me; // they already started typing: don't overwrite it, saving just updates their entry
     if(/[?&]paid=1/.test(location.search)) history.replaceState(null,'',location.pathname);
   }catch(e){/* 404 = new guest */}
@@ -1035,7 +1031,7 @@ async function init(){
     {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
   const MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
-  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,manual=null,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
+  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,manual=null,journey=false,jlevel=0,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
   const wantOff=()=>{try{return localStorage.getItem('nye-music')==='off'}catch(e){return false}};
   const save=v=>{try{localStorage.setItem('nye-music',v?'on':'off')}catch(e){}};
   function build(){
@@ -1157,6 +1153,7 @@ async function init(){
     if(up){dest=null;noise(t,1.2,'highpass',5200,.05)}}                                      // a rush of air into the finale
   function sched(){if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;                       // the timer was throttled in a background tab: skip ahead instead of playing a burst
     while(next<ctx.currentTime+.35){
+      if(step%16===0&&journey){want=jlevel++;if(jlevel>4){journey=false;finale=true}}         // the journey moves on a page every bar
       if(step%16===0&&lvl!==want&&step>=hold)applyLevel(next);                              // pages change the music on the bar line
       play(step,next);next+=STEP;step++}}
   function level(){const live=on&&!document.hidden;master.gain.setTargetAtTime(live?VOL*duck:0,ctx.currentTime,live?1.6:.15)}   // music is silent while the tab is in the background
@@ -1184,9 +1181,11 @@ async function init(){
     if(document.hidden){level();park(900)}else{clearTimeout(susT);ctx.resume();level()}});
   window.__music={duck(v){duck=v;if(ctx&&on)level()},start,
     page(name){                                                      // the form moved to another page: the score gets a new set of layers on the next bar line
-      const v=PAGE[name];if(v===undefined||finale||manual!==null)return;want=v;if(!timer)lvl=v},
+      const v=PAGE[name];if(v===undefined||finale||manual!==null||journey)return;want=v;if(!timer)lvl=v},
+    journey(){                                                       // a guest coming back: play through the whole score, one bar for each page, and stay on the finale
+      if(finale||manual!==null)return;journey=true;jlevel=0;want=0;if(!timer)lvl=0},
     manual(v){                                                       // the hidden score menu: pick a level by hand (null = follow the page again)
-      manual=v==null?null:Math.max(0,Math.min(4,v|0));
+      manual=v==null?null:Math.max(0,Math.min(4,v|0));if(manual!==null)journey=false;
       want=manual!==null?manual:finale?4:(PAGE[window.__nyeStep||'intro']||0);if(!timer)lvl=want},
     current(){return want},
     enter(){},pay(){},                                               // (the page now reports every step through page())
