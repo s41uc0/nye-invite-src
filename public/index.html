@@ -1006,7 +1006,8 @@ async function init(){
     const now=performance.now();if(now-lastF>=250){lastF=now;shoot(1+(Math.random()<.35)+(Math.random()<.15),130)}           // a tap: a small volley
     heldT=setTimeout(()=>{heldT=0;heldI=setInterval(bigBurst,120)},280)});                                                  // held for a moment: big bursts until it is let go
   addEventListener('keyup',e=>{if(e.key.toLowerCase()==='f')stopHold()});addEventListener('blur',stopHold);
-  window.__fx={shoot,giant,setRate(r){rate=r},
+  function volley(n){for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.85)}),i*Math.min(110,800/n)+R(0,40))}     // exactly n shells, spread over the next second (the countdown: 10 on 10, 9 on 9, ...)
+  window.__fx={shoot,giant,volley,setRate(r){rate=r},
     finale(big){const n=big?40:16,span=big?3200:1600;if(big)setTimeout(()=>giant(),span*.5);
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
       for(let c=0;c<(big?5:2);c++){const x=W*R(.1,.9);for(let k=0;k<7;k++)setTimeout(()=>launch({x:x+R(-30,30),vx:R(-40,40),h:Y0*R(.35,.75),kind:pick(['peony','chrysanthemum'])}),R(0,span*.5)+k*110)} // cake volleys
@@ -1204,7 +1205,7 @@ async function init(){
   const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a);
   const cd=$('cd'),num=$('cdnum'),msg=$('cdmsg'),sub=$('cdsub'),clock=$('clock'),ring=cd.querySelector('.cd-ring');
   let offset=0,target=null,jit=[],skew=0,tvSkew=0,st={},shown=null,digits=[];   // offset: the konami code just moves the device clock
-  const nowMs=()=>Date.now()+offset, fx=()=>window.__fx||{setRate(){},finale(){}};
+  const nowMs=()=>Date.now()+offset, fx=()=>window.__fx||{setRate(){},finale(){},volley(){}};
   function realTarget(){const d=new Date(nowMs()),y=d.getFullYear();
     if(d.getMonth()===11&&d.getDate()===31)return new Date(y+1,0,1).getTime();   // the whole of 31 Dec (local time) counts down
     if(d.getMonth()===0&&d.getDate()===1)return new Date(y,0,1).getTime();        // 1 Jan: the celebration stays, no form
@@ -1232,9 +1233,9 @@ async function init(){
       if(s<=86400)setClock(left);
       fx().setRate(s<=120?1+1.2*(1-s/120):1);return}
     clock.hidden=true;
-    if(!st.zero&&now<target+skew&&s>-60){fx().setRate(2.6);
+    if(!st.zero&&now<target+skew&&s>-60){fx().setRate(.3);
       let cur=null;for(let n=10;n>=1;n--)if(now>=target-n*1000+jit[n])cur=n;if(cur===null)cur=10;
-      if(cur!==shown){shown=cur;showNum(cur)}return}
+      if(cur!==shown){shown=cur;showNum(cur);fx().volley(cur)}return}     // n shells launch as the number n appears
     if(!st.zero){st.zero=true;st.late=now-target>60000;                      // opened after midnight: just the celebration, no finale
       if(!st.late)fx().finale(true);fx().setRate(1.5);celebrate(year);window.__music&&__music.duck(.55)}
     if(!st.tv&&!st.late&&now>=target+15000+tvSkew){st.tv=true;fx().finale(false)}}   // second boom for the TV delay, unannounced
