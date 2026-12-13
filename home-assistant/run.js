@@ -6,4 +6,4 @@ const set = (k, v) => { if (v !== undefined && v !== null && String(v).trim() !=
 set('HOSTS', o.hosts); set('INVITERS', o.inviters); set('PRICE', o.price); set('PAYMENT_URL', o.payment_url);
 set('ADMIN_KEY', o.admin_key); set('MOLLIE_API_KEY', o.mollie_api_key); set('PUBLIC_URL', o.public_url);
 Object.assign(process.env, { HOST: '0.0.0.0', PORT: '8080', DATA_FILE: '/data/guests.json', INGRESS: '1' });   // /data is kept by Home Assistant and included in its backups
-require('./app/server.js');
+require('./server.js');

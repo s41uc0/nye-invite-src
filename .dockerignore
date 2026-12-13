@@ -1,0 +1,9 @@
+data/
+.git/
+.github/
+node_modules/
+test/
+old-claude-artifact.html
+README.md
+home-assistant/*.md
+home-assistant/translations/

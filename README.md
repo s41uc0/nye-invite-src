@@ -58,10 +58,10 @@ Anton and Hanken Grotesk, self-hosted in `public/fonts/` (SIL Open Font License,
 
 ## Home Assistant app
 
-`repository.yaml` and the `nye_form/` folder make this repository an app repository for Home Assistant. Add the repository URL under Settings > Apps (Add-ons) > App store > Repositories, install **NYE sign-up**, set the options and start it.
+`repository.yaml` and the `home-assistant/` folder make this repository an app repository for Home Assistant. Add the repository URL under Settings > Add-ons (Apps) > store > Repositories, install **NYE sign-up**, set the options and start it.
 
 - Guests use port **8080** of the Home Assistant machine (put Tailscale in front of it).
 - You get a **NYE guests** entry in the sidebar with the guest list, no key needed. Home Assistant's login covers it. The server only trusts requests that come from Home Assistant's ingress gateway (172.30.32.2).
 - Data lives in `/data/guests.json`, so it is in Home Assistant backups.
-- The image is built from `nye_form/app`, a copy of `server.js`, `package.json` and `public/` made by `scripts/sync-addon.sh` (a git pre-commit hook runs it, so it can't fall behind).
-- After changing the code, bump `version` in `nye_form/config.yaml` so Home Assistant offers the update.
+- Home Assistant pulls a prebuilt image, `ghcr.io/s41uc0/nye-invite-src:<version>`. GitHub Actions (`.github/workflows/container.yml`) tests the image and publishes it whenever `main` changes, tagged with the `version` from `home-assistant/config.yaml`.
+- **To release a change:** edit the code, bump `version` in `home-assistant/config.yaml`, push. Wait for the workflow to finish before updating in Home Assistant, because the new image tag must exist first. The first time, make the package public (GitHub > the repository's Packages > nye-invite-src > Package settings > visibility), or Home Assistant can't pull it.
