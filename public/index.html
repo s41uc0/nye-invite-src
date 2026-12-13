@@ -985,34 +985,34 @@ async function init(){
     e=document.createElement('canvas');e.width=e.height=16;const x=e.getContext('2d'),g=x.createRadialGradient(8,8,0,8,8,8);
     g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},.9)`);g.addColorStop(.35,`rgba(${c[0]},${c[1]},${c[2]},.3)`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
     x.fillStyle=g;x.fillRect(0,0,16,16);DR.spr.set(key,e);return e}
-  function sample(text){let c=DR.cache.get(text);if(c)return c;                       // the text drawn once to an offscreen canvas; lattice cells are tested against it
-    const w=480,h=300,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),fam=getComputedStyle(document.getElementById('cdnum')||document.body).fontFamily;
-    const long=text.length>2;                                              // the year: thinner strokes and some air between the digits, or a coarse lattice turns it into a blob
-    let size=260;x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';const m=x.measureText(text).width;if(m>w*.92)size*=w*.92/m;
-    x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineJoin='round';
-    x.fillText(text,w/2,h/2);
-    const d=x.getImageData(0,0,w,h).data;let x0=w,x1=0,y0=h,y1=0;
-    for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>128){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
-    c={d,w,h,x0,x1,y0,y1,mx:(x0+x1)/2,my:(y0+y1)/2,size,fam,long};DR.cache.set(text,c);return c}
-  function outline(text,c,p,sc){const key='m:'+text+'@'+p,hit=DR.cache.get(key);if(hit)return hit;                  // the digit as a line drawing: one cell wide, so rows of drones form straight lines
-    const o=document.createElement('canvas');o.width=c.w;o.height=c.h;const x=o.getContext('2d');x.font=`${c.size}px ${c.fam}`;if(c.long&&'letterSpacing' in x)x.letterSpacing=(c.size*.09)+'px';
-    x.textAlign='center';x.textBaseline='middle';x.strokeStyle=x.fillStyle='#fff';x.lineJoin='miter';x.miterLimit=4;x.lineWidth=2*p/sc*.9;x.strokeText(text,c.w/2,c.h/2);
-    x.globalCompositeOperation='destination-out';x.fillText(text,c.w/2,c.h/2);const d=x.getImageData(0,0,c.w,c.h).data;DR.cache.set(key,d);return d}
+  // The numbers are drawn as line art (polylines on a 12x20 cell grid), so rows of drones form straight lines: horizontals, verticals and 45 degree diagonals line up exactly.
   const ckey=q=>q[0]+','+q[1]+','+q[2];
-  function cellsAt(text,p){const key='c:'+text+'@'+p,hit=DR.cache.get(key);if(hit)return hit;       // lattice cells (i,j,pitch) lit by a text
-    const c=sample(text),sc=Math.min(W*.8/Math.max(1,c.x1-c.x0),H*.46/Math.max(1,c.y1-c.y0)),out=[],ri=Math.ceil((c.x1-c.x0)*sc/2/p)+1,rj=Math.ceil((c.y1-c.y0)*sc/2/p)+1;
-    const md=outline(text,c,p,sc);
-    for(let j=-rj;j<=rj;j++)for(let i=-ri;i<=ri;i++){const px=Math.round(c.mx+i*p/sc),py=Math.round(c.my+j*p/sc);
-      if(px>=0&&py>=0&&px<c.w&&py<c.h&&md[(py*c.w+px)*4+3]>110)out.push([i,j,p])}
-    DR.cache.set(key,out);return out}
-  function cells(text){if(text.length<=2)return cellsAt(text,DR.p);let p=DR.p,o;for(let t=0;t<40;t++){o=cellsAt(text,p);if(o.length<=DR.n)break;p+=2}return o}   // the year may use a wider lattice, the numbers share one
+  const GLYPH={'0':[[[2,0],[10,0],[12,2],[12,18],[10,20],[2,20],[0,18],[0,2],[2,0]]],
+    '1':[[[2,4],[6,0],[6,20]],[[2,20],[10,20]]],
+    '2':[[[0,2],[2,0],[10,0],[12,2],[12,6],[0,18],[0,20],[12,20]]],
+    '3':[[[0,0],[12,0],[12,8],[10,10],[4,10]],[[10,10],[12,12],[12,18],[10,20],[0,20]]],
+    '4':[[[10,0],[0,10],[12,10]],[[10,0],[10,20]]],
+    '5':[[[12,0],[0,0],[0,10],[10,10],[12,12],[12,18],[10,20],[0,20]]],
+    '6':[[[10,0],[2,0],[0,2],[0,18],[2,20],[10,20],[12,18],[12,12],[10,10],[0,10]]],
+    '7':[[[0,0],[12,0],[4,20]]],
+    '8':[[[2,0],[10,0],[12,2],[12,8],[10,10],[2,10],[0,8],[0,2],[2,0]],[[2,10],[0,12],[0,18],[2,20],[10,20],[12,18],[12,12],[10,10]]],
+    '9':[[[2,20],[10,20],[12,18],[12,2],[10,0],[2,0],[0,2],[0,8],[2,10],[12,10]]]};
+  function cellsAt(text,p){const key='c:'+text+'@'+p,hit=DR.cache.get(key);if(hit)return hit;
+    const set=new Map(),tot=15*text.length-3,add=(x,y)=>{const i=Math.round(x-tot/2),j=y-10;set.set(i+','+j,[i,j,p])};
+    [...text].forEach((ch,gi)=>{for(const pl of GLYPH[ch]||[])for(let k=0;k+1<pl.length;k++){          // Bresenham between the corner points
+      let x0=pl[k][0]+gi*15,y0=pl[k][1],x1=pl[k+1][0]+gi*15,y1=pl[k+1][1];const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let er=dx+dy;
+      for(;;){add(x0,y0);if(x0===x1&&y0===y1)break;const e2=2*er;if(e2>=dy){er+=dy;x0+=sx}if(e2<=dx){er+=dx;y0+=sy}}}});
+    const out=[...set.values()];DR.cache.set(key,out);return out}
+  const yearP=n=>Math.max(6,Math.floor(W*.88/(15*n-3)));                                                // the widest lattice spacing at which a text still fits the screen
+  function cells(text){if(text.length<=2)return cellsAt(text,DR.p);                                   // the year is wider: its own lattice spacing, as fine as the fleet allows
+    const pm=yearP(text.length);let p=Math.min(DR.p,pm),o=cellsAt(text,p);for(;o.length>DR.n&&p<pm;)o=cellsAt(text,++p);return o}
   function ringCells(){const rr=Math.min(W,H)*.2,m=Math.ceil(rr/DR.p)+1,out=[];
-    for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(Math.abs(Math.hypot(i*DR.p,j*DR.p)-rr)<DR.p*.55)out.push([i,j,DR.p]);return out}
-  function plan(){const base=Math.max(8,Math.min(16,Math.round(Math.min(W,H)/52))),cap=Q>=2?280:190,seq=['10','9','8','7','6','5','4','3','2','1'];   // the fleet has to hold the digit on show plus the extra cells of the next one
-    for(let p=base;p<base+16;p++){DR.p=p;const sets=[ringCells()].concat(seq.map(t=>cellsAt(t,p)));let mx=0;
-      for(let i=0;i+1<sets.length;i++){const a=new Set(sets[i].map(ckey));mx=Math.max(mx,a.size+sets[i+1].filter(q=>!a.has(ckey(q))).length)}
-      if(mx<=cap){DR.n=mx+4;return}}
-    DR.n=cap}
+    for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(Math.abs(Math.hypot(i*DR.p,j*DR.p)-rr)<DR.p*.5)out.push([i,j,DR.p]);return out}
+  function plan(){DR.p=Math.max(8,Math.min(18,Math.floor(Math.min(H*.46/20,W*.84/27))));const seq=['10','9','8','7','6','5','4','3','2','1'],cap=Q>=2?280:200;   // the fleet has to hold the number on show plus the extra cells of the next one
+    const sets=[ringCells()].concat(seq.map(t=>cellsAt(t,DR.p)));let mx=0;
+    for(let i=0;i+1<sets.length;i++){const a=new Set(sets[i].map(ckey));mx=Math.max(mx,a.size+sets[i+1].filter(q=>!a.has(ckey(q))).length)}
+    mx=Math.max(mx,cellsAt('2088',yearP(4)).length);                                                    // and the year (the densest one, 2088, as the yardstick)
+    DR.n=Math.min(cap,mx+4)}
   // The operator's move: tiers = [lit now, staged next, staged the one after]. Drones already sitting in a needed cell stay; idle ones are sent (dark) to the cells of the next tiers.
   function retarget(tiers,lit,k){const need=new Map(),keep=new Set(),free=[],kk=k||26;
     tiers.forEach((cs,ti)=>{for(const q of cs){const key=ckey(q);if(!need.has(key))need.set(key,{q,ti,key})}});
@@ -1120,7 +1120,7 @@ async function init(){
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
       for(let c=0;c<(big?5:2);c++){const x=W*R(.1,.9);for(let k=0;k<7;k++)setTimeout(()=>launch({x:x+R(-30,30),vx:R(-40,40),h:Y0*R(.35,.75),kind:pick(['peony','chrysanthemum'])}),R(0,span*.5)+k*110)} // cake volleys
       for(let i=0;i<(big?14:5);i++)setTimeout(()=>burst(W*R(.05,.95),Y0*R(.08,.6)),R(0,span*.8))}};
-  window.__fx.drones={ok:()=>Q>=1,launch:dLaunch,form:dForm,burst:dBurst,release(){if(DR.list.length)DR.out=DR.t||.001},count:()=>DR.list.length,lit:()=>DR.list.filter(d=>d.want).length,moving:()=>DR.list.filter(d=>d.mv).length,late:()=>DR.list.filter(d=>d.want&&d.mv).length,t:()=>+DR.t.toFixed(1)};
+  window.__fx.drones={ok:()=>Q>=1,launch:dLaunch,form:dForm,burst:dBurst,release(){if(DR.list.length)DR.out=DR.t||.001},cells:t=>cells(t),pitch:()=>DR.p,count:()=>DR.list.length,lit:()=>DR.list.filter(d=>d.want).length,moving:()=>DR.list.filter(d=>d.mv).length,late:()=>DR.list.filter(d=>d.want&&d.mv).length,t:()=>+DR.t.toFixed(1)};
   setQ(Q);requestAnimationFrame(frame);
 })();
 
