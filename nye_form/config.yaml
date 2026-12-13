@@ -1,0 +1,40 @@
+name: NYE sign-up
+version: "1.0.0"
+slug: nye_form
+description: New Year's Eve invite and sign-up page for friends (RSVP, drinks, food, fireworks)
+url: https://github.com/CHANGE-ME/nye-form
+arch:
+  - aarch64
+  - amd64
+  - armv7
+init: false
+startup: application
+boot: auto
+# the guest page, on the host's port 8080. Put Tailscale (or anything else) in front of this port.
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: Guest page
+# the guest list for you, inside Home Assistant (no login needed, it is behind your HA login)
+ingress: true
+ingress_port: 8080
+panel_icon: mdi:firework
+panel_title: NYE guests
+panel_admin: true
+watchdog: http://[HOST]:[PORT:8080]/api/state
+options:
+  hosts: "Scott,Didier"
+  inviters: "DJ,kiz,diedjee,dj,kiznear"
+  price: "10.00"
+  payment_url: ""
+  admin_key: ""
+  mollie_api_key: ""
+  public_url: ""
+schema:
+  hosts: str
+  inviters: str
+  price: str
+  payment_url: "url?"
+  admin_key: "password?"
+  mollie_api_key: "password?"
+  public_url: "url?"

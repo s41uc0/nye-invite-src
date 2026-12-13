@@ -1,0 +1,24 @@
+configuration:
+  hosts:
+    name: Hosts
+    description: Comma separated. Always accepted on "Who invited you?", and there is no limit on how many people they bring.
+  inviters:
+    name: Whitelist
+    description: Comma separated extra names that are always accepted (no limit either).
+  price:
+    name: Price
+    description: Shown on the pay page, in euros.
+  payment_url:
+    name: Payment link (Tikkie)
+    description: Guests must open this link before they can join. They count as paid in good faith; you verify in the guest list.
+  admin_key:
+    name: Admin key
+    description: Only needed for the admin page on port 8080 (/admin?key=...). The panel in Home Assistant needs no key.
+  mollie_api_key:
+    name: Mollie API key
+    description: Optional, instead of a payment link. Needs the public address below.
+  public_url:
+    name: Public address
+    description: Where guests reach the page (for Mollie). For example your Tailscale name with https.
+network:
+  8080/tcp: The guest page. Put Tailscale in front of it.
