@@ -1132,14 +1132,24 @@ async function init(){
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   // ONE score, built in layers: A minor, 88 bpm, Am | F | C | E (two bars each). The page only says which layers are on, so the music grows as people move through the form.
   const BPM=88,CH=[{b:45,pad:[57,60,64,67,69]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,60,64,67,72]},{b:40,pad:[52,56,59,62,64]}];
-  const MEL=[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],BP=[4,2,3,1,4,3,2,0];
+  const BP=[4,2,3,1,4,3,2,0];
+  // The finale theme, 16 bars over Am | F | C | E twice: a question (bars 1-8: starts on the 5th, falls and rises, ends hanging on the leading tone G#), then an answer (bars 9-16: the same shape an octave lift higher, peaks on C6 and lands on E).  [step, midi, length in 16ths]
+  const THEME=[[0,76,6],[6,74,2],[8,72,4],[12,74,4],[16,76,8],[24,72,8],
+    [32,69,6],[38,72,2],[40,77,4],[44,76,4],[48,72,8],[56,69,6],
+    [64,67,6],[70,72,2],[72,76,4],[76,79,4],[80,76,8],[88,74,4],[92,72,4],
+    [96,71,6],[102,68,2],[104,71,4],[108,76,4],[112,74,4],[116,71,4],[120,68,8],
+    [128,69,4],[132,72,4],[136,76,4],[140,81,4],[144,79,4],[148,76,4],[152,72,4],[156,76,4],
+    [160,77,6],[166,76,2],[168,72,4],[172,69,4],[176,72,4],[180,77,4],[184,81,8],
+    [192,79,6],[198,76,2],[200,72,4],[204,76,4],[208,79,4],[212,84,4],[216,83,4],[220,79,4],
+    [224,83,6],[230,80,2],[232,76,4],[236,80,4],[240,83,4],[244,80,4],[248,76,8]],TH={};
+  for(const n of THEME)TH[n[0]]=n;
   const LAYERS=['drone','keys','pad','drumline','pulse','bells','drums','sub','tick','tension','brass','claps','lead','big'];
   const LEVELS=[                                                                    // one row per page: invite, preferences, specify, pay, done
     {drone:1,pad:.8,drumline:.8},                                                  // loading-screen drone, a pad and a little drum line (no chimes yet)
     {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + the electric piano chime, a pulsing bass and sparse bells (the drum line carries on)
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
     {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
-    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
+    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
   const JBARS=2,MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
   let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,manual=null,journey=false,jlevel=0,jtick=0,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
   const wantOff=()=>{try{return localStorage.getItem('nye-music')==='off'}catch(e){return false}};
@@ -1187,10 +1197,11 @@ async function init(){
   function brass(t,notes,dur,p){const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.Q.value=.8;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(3800,t+.05);f.frequency.exponentialRampToValueAtTime(1000,t+dur);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.012);g.gain.setValueAtTime(p*.75,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);g.connect(out.in);g.connect(verb);
     for(const n of notes)for(const det of [-9,9]){const o=osc('sawtooth',mtof(n),t,dur+.05,det),og=ctx.createGain();og.gain.value=1;o.connect(og);og.connect(f)}}
-  function lead(t,n,dur,p){const f=ctx.createBiquadFilter(),g=ctx.createGain(),lf=osc('sine',5.4,t,dur+.2),lg=ctx.createGain();f.type='lowpass';f.frequency.value=3400;f.Q.value=.5;lg.gain.value=7;lf.connect(lg);   // vibrato
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.025);g.gain.setValueAtTime(p,t+Math.max(.03,dur-.08));g.gain.linearRampToValueAtTime(0,t+dur);
-    for(const [ty,det] of [['sawtooth',-6],['square',5]]){const o=osc(ty,mtof(n),t,dur+.2,det),og=ctx.createGain();og.gain.value=ty==='square'?.5:1;lg.connect(o.detune);o.connect(og);og.connect(f)}
-    f.connect(g);g.connect(out.in);g.connect(echoIn);g.connect(verb)}
+  function glass(t,n,dur,p){const f=mtof(n),g=ctx.createGain(),flt=ctx.createBiquadFilter();flt.type='lowpass';flt.frequency.value=4200;flt.Q.value=.3;      // a soft, glassy lead: sine + triangle with a little shimmer on the attack
+    const o1=osc('sine',f,t,dur+.3),o2=osc('triangle',f,t,dur+.3,4),o3=osc('sine',f*2,t,.5),g3=ctx.createGain(),g2=ctx.createGain();g2.gain.value=.45;g3.gain.setValueAtTime(.35,t);g3.gain.exponentialRampToValueAtTime(.001,t+.45);
+    o1.connect(flt);o2.connect(g2);g2.connect(flt);o3.connect(g3);g3.connect(flt);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.02);g.gain.exponentialRampToValueAtTime(p*.62,t+.4);g.gain.setValueAtTime(p*.6,t+Math.max(.41,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.12);
+    flt.connect(g);g.connect(out.in);g.connect(echoIn);g.connect(verb)}
   function snare(t,p,gate){const s=ctx.createBufferSource();s.buffer=noiseBuf;const f=ctx.createBiquadFilter(),g=ctx.createGain(),G=gate||.17;f.type='bandpass';f.frequency.value=2100;f.Q.value=.7;   // gated reverb: full tail, then cut dead
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.002);g.gain.setValueAtTime(p*.75,t+G);g.gain.linearRampToValueAtTime(0,t+G+.012);s.connect(f);f.connect(g);g.connect(out.in);g.connect(verb);s.start(t);s.stop(t+G+.05);
     const o=osc('triangle',230,t,.14),og=ctx.createGain();o.frequency.exponentialRampToValueAtTime(150,t+.1);env(og,t,.002,p*.7,.11,.0005);o.connect(og);og.connect(out.in)}
@@ -1223,6 +1234,7 @@ async function init(){
   function stinger(t){[72,76,79,84,88].forEach((n,i)=>bell(t+i*.09,n,i===4?.045:.035,i===4?1.6:.9))}
   function arrival(t){[72,84,88,91].forEach(n=>bell(t,n,.035,1.8))}
   const isOn=n=>(LEVELS[lvl][n]||0)>0;
+  let theme=-1;
   function play(i,t){
     const c=CH[Math.floor(i/32)%4],k=i%16,bar=Math.floor(i/16),L=n=>{dest=lbus[n]};
     if(i%32===0){
@@ -1255,7 +1267,8 @@ async function init(){
     if(isOn('tension')){L('tension');if(k%4===0)bass(t,40)}  // an unresolved E that keeps asking
     if(isOn('brass')&&(k===0||k===3||k===6||k===10)){L('brass');brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,.01)}
     if(isOn('claps')&&(k===4||k===12)){L('claps');clap(t,.07)}
-    if(isOn('lead')){const j=i%32,v=MEL[j];if(v>=0){let d=1;while(d<7&&MEL[(j+d)%32]<0)d++;L('lead');lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,.026)}}
+    if(!isOn('lead'))theme=-1;else{if(theme<0&&i%128===0)theme=i;                                // the theme enters on the next Am, so it always starts from the top
+      if(theme>=0){const m=TH[(i-theme)%256];if(m){L('lead');glass(t,m[1],STEP*m[2]*.97,(i-theme)%256>=128?.034:.026)}}}
     dest=null}
   function applyLevel(t){const up=want>lvl&&want>=4;lvl=want;                                  // on a bar line: fade the layers to the new page's level
     for(const n of LAYERS)lbus[n].gain.setTargetAtTime(LEVELS[lvl][n]||0,t,n==='big'?STEP*40:STEP*5);   // the swell takes its time
