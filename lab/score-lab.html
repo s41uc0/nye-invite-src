@@ -195,8 +195,9 @@ SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck
  listen:'the bass leading the groove, the kick/clap pattern, sus chords that never fully land, the pay page on a single low G, the D♭→D bend in the finale melody',
  ch:[{b:46,pad:[58,62,65,69],ep:[62,65,69,72],arp:[62,65,69,74]},{b:43,pad:[55,58,62,65],ep:[62,65,70,72],arp:[62,65,70,74]},{b:39,pad:[58,62,63,67],ep:[62,67,70,75],arp:[62,67,70,75]},{b:41,pad:[53,58,60,65],ep:[60,65,70,72],arp:[60,65,70,72]}],
  chPay:[{b:43,pad:[55,58,62,65],ep:[62,65,70,72],arp:[62,65,70,74]},{b:43,pad:[55,60,62,67],ep:[60,62,67,72],arp:[60,62,67,74]},{b:43,pad:[55,58,62,65],ep:[62,65,70,72],arp:[62,65,70,74]},{b:43,pad:[55,58,63,67],ep:[62,67,70,75],arp:[62,67,70,75]}],
- mel:[[0,77,6],[6,75,2],[8,74,8],[16,72,6],[22,70,2],[24,67,8],[32,70,4],[36,74,4],[40,75,8],[48,72,6],[54,70,2],[56,69,8],
-  [64,77,6],[70,73,2],[72,74,8],[80,77,4],[84,74,4],[88,70,8],[96,75,4],[100,79,4],[104,82,8],[112,81,6],[118,79,2],[120,77,6]],
+ mel:[[0,70,3],[3,70,3],[6,77,4],[12,75,4],[16,70,3],[19,70,3],[22,74,4],[28,72,4],[32,70,3],[35,70,3],[38,75,4],[44,74,4],[48,72,3],[51,72,3],[54,77,4],[60,72,4],
+  [64,70,3],[67,70,3],[70,77,2],[72,73,2],[74,74,6],[80,70,3],[83,70,3],[86,74,2],[88,77,6],[96,75,3],[99,75,3],[102,79,4],[108,77,4],[112,72,3],[115,72,3],[118,77,2],[120,69,6]],
+ lead:'voice',
  play(i,t,U,on){const c=((lvl===3&&this.chPay)||this.ch)[(i>>4)%4],k=i&15,bar=i>>4;
   if(k===0){if(on('drone')){U('drone');drone(t,c.b,STEP*16)}
     if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1.2,{cut:700+1300*((bar%8)/7),att:.6,wide:20})}
@@ -301,6 +302,15 @@ function leadNote(kind,t,n,dur,p){const f=mtof(n),g=ctx.createGain();
     o1.connect(flt);o2.connect(g2);g2.connect(flt);o3.connect(g3);g3.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.02);g.gain.exponentialRampToValueAtTime(p*.62,t+.4);g.gain.setValueAtTime(p*.6,t+Math.max(.41,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
   else if(kind==='soft'){const flt=lp(S.lcut||3200,.4),o1=osc('triangle',f,t,dur+.3),o2=osc('sine',f,t,dur+.3,3),lfo=osc('sine',5.2,t,dur+.3),lg=ctx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(14,t+Math.min(.5,dur*.6));lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
     o1.connect(flt);o2.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*1.1,t+.04);g.gain.setValueAtTime(p*.9,t+Math.max(.05,dur-.12));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
+  else if(kind==='voice'){                                  // a vowel-like lead: two saws through "ah" -> "oh" formant filters with a little breath, a slide in from the last note and a late, slow vibrato
+    const o1=osc('sawtooth',f,t,dur+.3,-6),o2=osc('sawtooth',f,t,dur+.3,6),src=ctx.createGain(),post=lp(3600,.3);
+    if(lastLF&&t-lastLE<STEP*2){for(const o of [o1,o2]){o.frequency.setValueAtTime(lastLF,t);o.frequency.exponentialRampToValueAtTime(f,t+.06)}}
+    lastLF=f;lastLE=t+dur;
+    const lfo=osc('sine',5.4,t,dur+.3),lg=ctx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(11,t+.6);lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
+    const br=ctx.createBufferSource();br.buffer=noiseBuf;br.loop=true;const bg=ctx.createGain();bg.gain.value=.05;br.connect(bg);bg.connect(src);br.start(t);br.stop(t+dur+.3);
+    o1.connect(src);o2.connect(src);
+    for(const [f0,f1,q,gn] of [[760,540,5,1],[1150,880,6,.7],[2700,2500,9,.3]]){const b=ctx.createBiquadFilter(),m=ctx.createGain();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+Math.max(.1,dur*.9));m.gain.value=gn;src.connect(b);b.connect(m);m.connect(post)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*3.2,t+.03);g.gain.setValueAtTime(p*2.9,t+Math.max(.05,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.12);post.connect(g)}
   else if(kind==='mono'){                                   // a moody mono lead: two detuned saws and a triangle, a closing filter, a slide in from the last note, slow vibrato late in the note
     const flt=lp(1500,3);flt.frequency.setValueAtTime(3400,t);flt.frequency.exponentialRampToValueAtTime(1500,t+.35);
     const o1=osc('sawtooth',f,t,dur+.3,-7),o2=osc('sawtooth',f,t,dur+.3,7),o3=osc('triangle',f/2,t,dur+.3),g3=ctx.createGain();g3.gain.value=.8;
