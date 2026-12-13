@@ -1139,7 +1139,7 @@ async function init(){
     {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + the electric piano chime, a pulsing bass and sparse bells (the drum line carries on)
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
     {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
-    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
+    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
   const JBARS=2,MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
   let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,manual=null,journey=false,jlevel=0,jtick=0,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
   const wantOff=()=>{try{return localStorage.getItem('nye-music')==='off'}catch(e){return false}};
