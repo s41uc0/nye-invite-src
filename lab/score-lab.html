@@ -208,7 +208,7 @@ const SCORES=[
 ];
 
 /* F: built from the analysis of the GTA VI tracks (see the notes): Bb major / G minor, 120 bpm, a bass-led groove with the kick on 1 and 3, clap on 2 and 4, eighth-note pulse, dark top end, sus4 and maj7 colours, and a G-minor pedal for the pay page */
-SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck:.58,tn:0,key:'B♭ major / G minor',prog:'Bbmaj7 | Gm7 | Ebmaj7 | Fsus  (pay: Gm pedal)',tone:-4,master:[.55,.7,.85,.85,.7],TH:null,phL:['pad','ep','stab','choir','chops'],names:{ep:'Phased Rhodes',pad:'Woozy phased pad',arp:'Murky 16th sequencer',bass:'Rubbery gliding bass',perc:'Congas + live toms',stab:'Distorted chord stabs',choir:'Vowel choir',glit:'Glitter bells',snare:'Snare (live kit, no clap)',kick:'Kick (live kit)',hats:'Hi-hat + ride (live kit)',chops:'Synth chops',brass:'Synth brass hits'},
+SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck:.58,tn:0,key:'B♭ major / G minor',prog:'Bbmaj7 | Gm7 | Ebmaj7 | Fsus  (pay: Gm pedal)',tone:-4,master:[.55,.7,.85,.85,.7],TH:null,phL:['pad','ep','stab','choir','chops'],names:{ep:'Phased Rhodes',pad:'Woozy phased pad',arp:'Murky 16th sequencer',bass:'Rubbery gliding bass',perc:'Congas + toms',stab:'Distorted chord stabs',choir:'Vowel choir',glit:'Glitter bells',snare:'Snare (no clap)',kick:'Kick',hats:'Hi-hats',chops:'Synth chops',brass:'Synth brass hits'},
  ref:'Starting From Zero (124 bpm, B♭ major), Penthouse I/III (kick pattern, F♯maj7-style IV), Eyes Down Hands Up (G pedal for tension), Emergency Landing (maj7 + borrowed minor)',
  blurb:'What the GTA VI tracks have in common, with our own melody and our earlier lessons on top. A bass-led groove (8th-note bass, kick on 1 and 3 plus a push on the "and"), the clap on 2 and 4, dark highs, and chords that hang on maj7 and sus4 colours instead of resolving. The pay page drops to a G-minor pedal like the Eyes Down Hands Up tracks. The melody bends a blue D♭ into D.',
  listen:'the bass leading the groove, the kick/clap pattern, sus chords that never fully land, the pay page on a single low G, the D♭→D bend in the finale melody',
@@ -223,13 +223,13 @@ SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck
     if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1.2,{cut:700+1300*((bar%8)/7),att:.6,wide:20})}
     if(on('fx')&&bar%8===7){U('fx');riser(t,STEP*16)}if(on('fx')&&bar%8===0){U('fx');noise(t,1.3,'bandpass',3200,.045)}
     if(on('choir')&&bar%2===0){U('choir');choir(t,c.pad.map(n=>n+12),STEP*31,.011)}}
-  if(on('kick')){if(k===0||k===8){U('kick');kick2(t,k===0?.32:.28);duck(t,this.duck)}else if((k===2||k===10)&&(row().kick||0)>=1){U('kick');kick2(t,.13)}}
-  if(on('snare')){if(k===4||k===12){U('snare');snare2(t,.085)}else if((k===7&&bar%2===1)||(k===15&&bar%4!==3)){U('snare');snare2(t,.025)}}
-  if(on('hats')){U('hats');const fin=(row().hats||0)>=1;if(k%4===2){fin?ride(t,.016):hat2(t,1,.012)}else if(k%2===0)hat2(t,0,.007);else hat2(t,0,.0025)}
+  if(on('kick')){if(k===0||k===8){U('kick');kick(t,k===0?.3:.26);duck(t,this.duck)}else if((k===2||k===10)&&(row().kick||0)>=1){U('kick');kick(t,.12)}}
+  if(on('snare')&&(k===4||k===12)){U('snare');snare(t,.05,.12,1250)}
+  if(on('hats')){U('hats');if(k%4===2)hat(t,1,.013,4300);else if(k%2===1)hat(t,0,.003,4300);else hat(t,0,.0055,4300)}
   if(on('bass')&&k%2===0){U('bass');const acc=k%8===0;bassSaw(t,c.b+(k===6||k===14?12:(k===12?7:0)),STEP*(acc?2.2:1.5),acc?.27:.19,{cut:500,res:4,glide:1,thick:1,drive:(row().bass||0)>=1?3:1.6})}
   if(on('ep')&&(k===0||k===3||k===6||k===10||k===14)){U('ep');for(const n of c.ep)epiano(t,n,STEP*(k===0?5:2),.012,.55)}
   if(on('arp')){const fast=(row().arp||0)>=.7;if(fast||k%2===0){U('arp');pluck(t,c.arp[[0,1,2,3,2,1,0,1,2,3,2,1,2,3,2,1][k]]+(k===0?12:0),{type:'sawtooth',cut:1400,gain:k%4===0?.022:.012,len:.2,echo:1})}}
-  if(on('perc')){U('perc');if(bar%4===3&&k>=12)tom(t,[215,185,150,118][k-12],.15*hum());else{if(k===3||k===9||k===11)conga(t,330,.08);if(k===6||k===14)conga(t,240,.08)}if(k%2===1)tamb(t,.006,4800)}
+  if(on('perc')){U('perc');if(bar%4===3&&k>=12)tom(t,[215,185,150,118][k-12],.12);else{if(k===3||k===9||k===11)conga(t,330,.08);if(k===6||k===14)conga(t,240,.08)}if(k%2===1)tamb(t,.006,4800)}
   if(on('stab')&&(bar%2===0?[0,3,6]:[0,10]).includes(k)){U('stab');stab(t,c.pad.map(n=>n+(n<56?12:0)),STEP*(k===0?2.5:1.2),.012,2600,5)}
   if(on('glit')&&k%2===0){U('glit');epiano(t,c.arp[[0,2,1,3,2,3,1,2][(k/2)%8]]+24,.4,.006,2.2)}
   if(on('chops')&&[0,3,6,8,11,14].includes(k)){U('chops');chops(t,c.ep,k===0||k===8?.008:.006)}
