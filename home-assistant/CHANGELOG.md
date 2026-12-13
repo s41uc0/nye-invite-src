@@ -24,3 +24,7 @@
 ## 1.3.0
 
 - A link to the group chat on the final page (new option: group chat link). Only people on the list get it.
+
+## 1.3.1
+
+- Final page: the chat link is a proper button, stacked above "Change my answers", with a chat bubble and a pencil icon.
