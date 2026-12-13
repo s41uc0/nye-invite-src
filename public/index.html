@@ -74,6 +74,12 @@
   /* scene: fireworks launch from behind the skyline photo-trace; skyline sits on the bottom edge */
   #smoke{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
   #fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  /* bloom: small blurred copies of the lit canvases, added back on top with screen blending (switched off on slow devices) */
+  .bloom{position:fixed;pointer-events:none;mix-blend-mode:screen;display:none}
+  #bloomA,#bloomB{inset:0;width:100%;height:100%;z-index:0}
+  #bloomA{opacity:.8} #bloomB{opacity:.9}   /* no CSS blur: the heavy downscale plus smooth upscaling already softens them, and it keeps this cheap */
+  #lbloom{left:0;bottom:0;width:100%;height:clamp(7rem,10vw,17rem);z-index:1}
+  body.bloomon .bloom{display:block}
   #lights{position:fixed;left:0;bottom:0;width:100%;height:clamp(7rem,10vw,17rem);z-index:1;pointer-events:none;display:block}
   #sky{position:fixed;left:0;bottom:0;width:100%;height:clamp(7rem,10vw,17rem);object-fit:cover;object-position:50% 100%;z-index:1;pointer-events:none;display:block}
   .credit{position:fixed;right:.6rem;bottom:.3rem;z-index:5;font-size:.62rem;color:rgba(255,255,255,.38);text-decoration:none}
@@ -257,8 +263,10 @@
 </div>
 <canvas id="smoke" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
+<canvas id="bloomA" class="bloom" aria-hidden="true"></canvas><canvas id="bloomB" class="bloom" aria-hidden="true"></canvas>
 <img id="sky" src="skyline.png" alt="">
 <canvas id="lights" aria-hidden="true"></canvas>
+<canvas id="lbloom" class="bloom" aria-hidden="true"></canvas>
 <a class="credit" href="https://commons.wikimedia.org/wiki/File:Gulbergen_skyline_Eindhoven_(2025).jpg" target="_blank" rel="noopener noreferrer">Skyline traced from a photo by S. Perquin · CC BY-SA 4.0</a>
 
 <div class="lang" id="lang">
@@ -789,6 +797,8 @@ async function init(){
   const cv=document.getElementById('lights');if(!cv)return;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let L=null,ctx=cv.getContext('2d'),raf=0,dpr=1,cw=0,ch=0;
+  const lbc=document.getElementById('lbloom'),lb=lbc&&lbc.getContext('2d');   // window lights glow: a blurred, downscaled copy
+  window.__lightsBloom=()=>kick();
   const COLS=['255,214,110','255,196,90','255,228,150','255,170,80'];
   function draw(){
     raf=0;if(!L)return;let busy=false;
@@ -805,10 +815,11 @@ async function init(){
     if(L.beacon){const b=L.beacon,d=L.bt-L.ba;if(Math.abs(d)>.01){L.ba+=d*.3;busy=true}else L.ba=L.bt;
       if(L.ba>.02){ctx.shadowColor='rgba(255,40,40,1)';ctx.shadowBlur=14*s;ctx.fillStyle='rgba(255,70,60,'+L.ba+')';ctx.beginPath();ctx.arc(ox+b[0]*s,oy+b[1]*s,1.3*s+.5,0,6.283);ctx.fill()}}
     ctx.shadowBlur=0;
+    if(lb&&document.body.classList.contains('bloomon')){lb.clearRect(0,0,lbc.width,lbc.height);lb.drawImage(cv,0,0,lbc.width,lbc.height)}
     if(busy)raf=requestAnimationFrame(draw);
   }
   const kick=()=>{if(!raf)raf=requestAnimationFrame(draw)};
-  function size(){dpr=Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();cw=r.width;ch=r.height;cv.width=cw*dpr;cv.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);kick()}
+  function size(){dpr=Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();cw=r.width;ch=r.height;cv.width=cw*dpr;cv.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(lbc){lbc.width=Math.ceil(cw/3);lbc.height=Math.ceil(ch/3)}kick()}
   function flip(){const n=1+(Math.random()<.4);for(let i=0;i<n;i++){const w=L.win[Math.random()*L.win.length|0];w.t=w.t>.5?0:1}
     // the Evoluon is special: it flickers too, but is mostly lit (off lights come back fast, few go off)
     for(let i=0;i<2;i++){const p=L.ring[Math.random()*L.ring.length|0];p.t=p.t>.5?(Math.random()<.3?0:1):(Math.random()<.8?1:0)}
@@ -823,7 +834,7 @@ async function init(){
   if(!cv||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx=cv.getContext('2d'),sc=document.getElementById('smoke'),sx=sc&&sc.getContext('2d'),SD=6;   // smoke is drawn at 1/6 resolution: it is soft anyway
   let W=0,H=0,Y0=0,dpr=1,shells=[],parts=[],flashes=[],puffs=[],last=0,next=0,rate=.35,nextGiant=0;
-  const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],MAX=3200,G=70;let CAP=MAX;                     // CAP: the giants may use more particles than ordinary shells
+  const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],MAX=3200,G=70;let MAXP=MAX,CAP=MAX;                     // CAP: the giants may use more particles than ordinary shells
   const PAL=[[255,150,30],[255,60,50],[255,214,10],[90,200,255],[190,90,245],[50,215,95],[255,255,255],[255,110,180]];
   const GOLD=[255,196,100],EMBER=[255,96,24],WHITE=[255,244,224];
   const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t|0,a[1]+(b[1]-a[1])*t|0,a[2]+(b[2]-a[2])*t|0];
@@ -831,8 +842,14 @@ async function init(){
     const r=sky.getBoundingClientRect();Y0=r.top+r.height*.62; // the pots sit behind the buildings
     cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     if(sc){sc.width=Math.ceil(W/SD);sc.height=Math.ceil(H/SD)}}
+  // bloom + quality: a capable device gets bloom on every light source; if frames come too slowly we step down (bloom off, then fewer particles)
+  const bA=document.getElementById('bloomA'),bB=document.getElementById('bloomB'),aC=bA&&bA.getContext('2d'),bC=bB&&bB.getContext('2d');
+  let Q=(navigator.hardwareConcurrency||4)>=4&&(navigator.deviceMemory||8)>=4?2:1,ema=16.7,slow=0;
+  function setQ(q){Q=q;document.body.classList.toggle('bloomon',Q>=2);if(Q<2){MAXP=Q<1?1600:MAX}window.__lightsBloom&&window.__lightsBloom()}
+  addEventListener('resize',()=>{if(bA){bA.width=Math.ceil(innerWidth/4);bA.height=Math.ceil(innerHeight/4);bB.width=Math.ceil(innerWidth/14);bB.height=Math.ceil(innerHeight/14)}});
   addEventListener('resize',size);size();
-  function star(x,y,a,v,c,o){if(parts.length>CAP)return;
+  if(bA){bA.width=Math.ceil(innerWidth/4);bA.height=Math.ceil(innerHeight/4);bB.width=Math.ceil(innerWidth/14);bB.height=Math.ceil(innerHeight/14)}
+  function star(x,y,a,v,c,o){if(parts.length>Math.min(CAP,CAP*MAXP/MAX))return;
     parts.push(Object.assign({x,y,px:x,py:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,life:R(1.5,2),c,dr:1.7,g:55,r:1.5,trail:0,tw:0,pop:0},o))}
   function vstar(x,y,vx,vy,c,o){parts.length<CAP&&parts.push(Object.assign({x,y,px:x,py:y,vx,vy,age:0,life:R(1.7,2),c,dr:1.7,g:30,r:1.7,trail:0,tw:0,pop:0},o))}
   function patt(pts,x,y,sp,c,o,norot){const rot=norot?0:R(0,6.28),cr=Math.cos(rot),sr=Math.sin(rot);   // patterned shells: stars placed to draw a shape
@@ -952,6 +969,7 @@ async function init(){
     for(let i=0;i<5;i++)star(x,Y0,-Math.PI/2+R(-.5,.5),R(70,140),GOLD,{life:R(.15,.4),dr:2.5,g:140,r:.8,al:.4});
     puff(x,Y0,GOLD,.012,1)}
   function giant(kind){launch({x:W*R(.3,.7),vx:0,h:Y0*R(.66,.8),kind:kind||pick(['titan','supernova','niagara'])})}
+  const bat=new Map();let lastTs=0;
   function frame(ts){
     requestAnimationFrame(frame);
     if(document.hidden){last=ts;return}
@@ -989,10 +1007,16 @@ async function init(){
       const bc=p.c2&&u>.5?p.c2:p.c;                                                              // colour change
       const col=u<.1?mix(WHITE,bc,u/.1):u>.72?mix(bc,EMBER,(u-.72)/.28):bc;
       let a=(u<.75?1:1-(u-.75)/.25)*(p.al||1);if(p.tw&&Math.random()<p.tw)a*=.08;
-      ctx.strokeStyle=`rgba(${col[0]},${col[1]},${col[2]},${a})`;ctx.lineWidth=p.r*(1-u*.35);
-      ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x+.01,p.y);ctx.stroke();
+      const qa=Math.round(a*6);if(qa>0){const qw=Math.min(15,Math.round(p.r*(1-u*.35)*2)),k=(((col[0]>>4)*16+(col[1]>>4))*16+(col[2]>>4))*256+qa*16+qw;   // strokes are batched: one path per (colour, alpha, width) bucket, not one per particle
+        let b=bat.get(k);if(!b){b={path:new Path2D(),col:`rgba(${(col[0]>>4<<4)+8},${(col[1]>>4<<4)+8},${(col[2]>>4<<4)+8},${qa/6})`,w:qw/2||.5};bat.set(k,b)}
+        b.path.moveTo(p.px,p.py);b.path.lineTo(p.x+.01,p.y)}
       if(p.trail&&Math.random()<p.trail*dt*30)star(p.x,p.y,R(0,6.28),R(0,12),GOLD,{life:R(.35,.8),dr:2.2,g:40,r:.9})}
+    for(const b of bat.values()){ctx.strokeStyle=b.col;ctx.lineWidth=b.w;ctx.stroke(b.path)}bat.clear();
     parts=parts.filter(p=>!p.dead);
+    if(aC&&Q>=2){const lit=parts.length||flashes.length;aC.clearRect(0,0,bA.width,bA.height);bC.clearRect(0,0,bB.width,bB.height);
+      if(lit){aC.drawImage(cv,0,0,bA.width,bA.height);bC.drawImage(cv,0,0,bB.width,bB.height);bC.globalAlpha=1}}
+    const d=ts-lastTs;lastTs=ts;                                                                   // step quality down when the frames run slow under load
+    if(d>0&&d<400&&parts.length>500){ema=ema*.94+d*.06;if(ema>27){if(++slow>40&&Q>0){setQ(Q-1);slow=0;ema=16.7}}else slow=0}
   }
   function shoot(n,gap){for(let i=0;i<n;i++)setTimeout(launch,i*(gap||160)+R(0,60))}
   let lastF=0,heldT=0,heldI=0;
@@ -1012,7 +1036,7 @@ async function init(){
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
       for(let c=0;c<(big?5:2);c++){const x=W*R(.1,.9);for(let k=0;k<7;k++)setTimeout(()=>launch({x:x+R(-30,30),vx:R(-40,40),h:Y0*R(.35,.75),kind:pick(['peony','chrysanthemum'])}),R(0,span*.5)+k*110)} // cake volleys
       for(let i=0;i<(big?14:5);i++)setTimeout(()=>burst(W*R(.05,.95),Y0*R(.08,.6)),R(0,span*.8))}};
-  requestAnimationFrame(frame);
+  setQ(Q);requestAnimationFrame(frame);
 })();
 
 /* ---------- music: looping mission-style tracks, a loading-screen drone for the first page, generated live with WebAudio (no files) ---------- */
