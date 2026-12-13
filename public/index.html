@@ -491,7 +491,6 @@ async function goTo(step,dir){
     setTimeout(()=>nu.forEach(e=>{e.classList.remove('fx-in');e.style.removeProperty('--d')}),400+nu.length*50);
     moving=false;if(queued){const q=queued;queued=null;goTo(q[0],q[1])}
   }else{state.step=step;state.dir=dir||'fwd';setMsg(null);renderStep()}
-  if(step==='pay')window.__music&&__music.pay(true);else if(prevStep==='pay'&&step!=='done')window.__music&&__music.pay(false);
   if(step==='done'&&moved)window.__music&&__music.happy();
   if(step==='done'&&moved&&dir!=='none'&&!document.hidden){returning=false;window.__fx&&__fx.finale(false);window.__sfx&&__sfx.boom()}   // reached the end with the page in view: a volley right away (from a background tab it waits for the return)                                              // signed up: the music turns happy
   if(moved&&dir!=='none'&&prevStep!=='intro'&&step!=='done'){window.__fx&&__fx.shoot(step==='pay'?5:3,110);window.__sfx&&__sfx.boom()}}   // a small boom per page; none for the invite page, and the confirmation has its own   // a small boom on every page change
@@ -586,6 +585,7 @@ const measureHero=()=>{if(hero)document.documentElement.style.setProperty('--doc
 addEventListener('resize',measureHero);
 const PAGE_RATE={intro:.35,prefs:.7,specify:1.2,pay:1.8,done:3};   // the sky gets livelier the further along you are
 function renderStep(){
+  window.__nyeStep=state.step;window.__music&&__music.page(state.step);                  // the score follows the page
   const s=state.step;
   if(!document.body.classList.contains('cdon'))window.__fx&&__fx.setRate(PAGE_RATE[s]||1);
   document.querySelectorAll('.step').forEach(el=>{
@@ -992,79 +992,47 @@ async function init(){
 (function(){
   const btn=document.getElementById('snd');if(!btn)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC){btn.hidden=true;return}
-  const VOL=.4,LOOPS=2;                                      // VOL is the overall level; each track plays LOOPS times, then the next one starts
+  const VOL=.4;                                      // VOL is the overall level
   const mtof=m=>440*Math.pow(2,(m-69)/12);
-  const TRACKS=[
-    { // 1 "mission": laid-back synth score in A minor (i VI III V), a pulsing bass under a slow pad, sparse bells, soft ticking drums. Am | F | C | E
-      bpm:88,dr:'mission',vol:.75,
-      ch:[{b:45,pad:[57,60,64,67,69]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,60,64,67,72]},{b:40,pad:[52,56,59,62,64]}],
-      arp:{pat:[4,2,3,1,4,3,2,0],on:[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0],type:'sine',cut:3800,gain:.04,oct:24},
-      bass:{0:0,2:0,4:0,6:0,8:0,10:0,12:0,14:0,7:12}},
-    { // 2 "night drive": slow synthwave in E minor (i VI III VII), a warm slow arpeggio, one long lead line, soft backbeat. Em | C | G | D
-      bpm:96,dr:'drive',vol:.8,
-      ch:[{b:40,pad:[52,55,59,64,67]},{b:36,pad:[55,60,64,67,72]},{b:43,pad:[55,59,62,67,71]},{b:38,pad:[57,62,66,69,74]}],
-      arp:{pat:[0,2,4,2,1,3,4,3],on:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],type:'sawtooth',cut:1700,gain:.02,oct:12},
-      mel:{n:[7,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,5,-1,7,-1,-1,-1,-1,-1,-1,-1,9,-1,-1,-1,8,-1,-1,-1],gain:.03},
-      bass:{0:0,6:0,10:7}},
-    { // 3 "burn": dark half-time trap in D minor, a long sliding 808, sparse tinkling bell, rolling hats. Dm | Bb | Gm | A7
-      bpm:140,dr:'trap',vol:.5,s808:1,
-      ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[53,58,62,65,69]},{b:43,pad:[55,58,62,65,70]},{b:33,pad:[52,55,61,64,67]}],
-      arp:{pat:[4,2,3,1,4,3,2,4,3,1,2,4,0,2,3,4],on:[1,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0],type:'sine',cut:4500,gain:.045,oct:24},
-      bass:{0:0,7:0,10:0}},
-    { // 4 (not in the playlist) the happy one: a soft disco-soul lift in C, four on the floor, rhodes, light brass and handclaps. Music moves into it, on the next bar, once someone has signed up. C | G | Am | F
-      bpm:120,dr:'disco',pop:1,
-      ch:[{b:36,pad:[55,60,64,67,72]},{b:43,pad:[55,59,62,67,71]},{b:45,pad:[57,60,64,69,72]},{b:41,pad:[53,57,60,65,69]}],
-      arp:{pat:[0],on:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],type:'sine',cut:3000,gain:.02},
-      ep:{on:[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],gain:.04},
-      brass:{on:[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],gain:.01},
-      mel:{n:[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],gain:.026},
-      bass:{0:0,2:12,4:0,6:12,8:0,10:12,12:0,14:12}},
-    { // 5 (not in the playlist) the waiting room for the first page, in the spirit of a loading screen: very slow and dark, a low pulse, a soft electric piano chord once a bar and one distant bell. No drums. Loops until the invite name is accepted. Dm9 | Bbmaj7 | Gm9 | A7sus4
-      bpm:56,dr:'none',vol:.4,
-      ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[53,58,62,65,69]},{b:43,pad:[55,58,62,65,69]},{b:45,pad:[52,57,59,62,64]}],
-      arp:{pat:[4,2,3,1],on:[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],type:'sine',cut:2600,gain:.022,oct:24},
-      ep:{on:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],gain:.016},
-      bass:{0:0}},
-    { // 6 (not in the playlist) the pay page, "think music": ticking clock, staggered stabs, a pulsing bass and an unresolved E7 that keeps the question hanging. Dark synthwave in A minor.
-      bpm:104,dr:'tense',
-      ch:[{b:33,pad:[57,60,64,67,71]},{b:29,pad:[53,57,60,64,69]},{b:38,pad:[50,53,57,60,65]},{b:40,pad:[52,56,59,62,68]}],
-      arp:{pat:[0,4,2,4,0,4,2,4,1,4,3,4,1,4,3,2],on:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,1],type:'square',cut:2200,gain:.03,oct:12},
-      bass:{0:0,2:0,4:0,6:0,8:0,10:0,12:0,14:0}}
-  ];
-  const PLAYLIST=3,HAPPY=3,INTRO=4,PAY=5;
-  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,cur=0,loop=0,STEP=60/96/4,wantHappy=false,rising=false,dropStep=-1,bassFrom=16,out=null,introPhase=true,payPhase=false,pending=HAPPY;
+  // ONE score, built in layers: A minor, 88 bpm, Am | F | C | E (two bars each). The page only says which layers are on, so the music grows as people move through the form.
+  const BPM=88,CH=[{b:45,pad:[57,60,64,67,69]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,60,64,67,72]},{b:40,pad:[52,56,59,62,64]}];
+  const MEL=[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],BP=[4,2,3,1,4,3,2,0];
+  const LAYERS=['drone','keys','pad','pulse','bells','drums','sub','tick','tension','brass','claps','lead','big'];
+  const LEVELS=[                                                                    // one row per page: invite, preferences, specify, pay, done
+    {drone:1,keys:1,pad:.8},                                                       // loading-screen drone and one soft chord a bar
+    {drone:1,keys:1,pad:1,pulse:1,bells:1},                                        // + a pulsing bass and sparse bells
+    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
+    {drone:1,keys:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                      // pay: the drums drop out, a clock ticks and an unresolved E pulses
+    {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
+  const MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
+  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
   const wantOff=()=>{try{return localStorage.getItem('nye-music')==='off'}catch(e){return false}};
   const save=v=>{try{localStorage.setItem('nye-music',v?'on':'off')}catch(e){}};
   function build(){
     ctx=new AC();
     master=ctx.createGain();master.gain.value=0;comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+    scale=ctx.createGain();scale.gain.value=MASTER[lvl];scale.connect(master);mainIn=scale;for(const n of LAYERS){const g=ctx.createGain();g.gain.value=LEVELS[lvl][n]||0;g.connect(scale);lbus[n]=g}
     noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     // soft reverb from a decaying noise impulse
     const len=ctx.sampleRate*2.2,ir=ctx.createBuffer(2,len,ctx.sampleRate);
     for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
-    verb=ctx.createConvolver();verb.buffer=ir;const vg=ctx.createGain();vg.gain.value=.5;verb.connect(vg);vg.connect(master);
+    verb=ctx.createConvolver();verb.buffer=ir;const vg=ctx.createGain();vg.gain.value=.5;verb.connect(vg);vg.connect(scale);
     // dotted-eighth echo for the arpeggio
     echoIn=ctx.createGain();echoDelay=ctx.createDelay(1);echoDelay.delayTime.value=STEP*3;const fb=ctx.createGain();fb.gain.value=.38;
     const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1700;
-    echoIn.connect(echoDelay);echoDelay.connect(lp);lp.connect(fb);fb.connect(echoDelay);lp.connect(master);
+    echoIn.connect(echoDelay);echoDelay.connect(lp);lp.connect(fb);fb.connect(echoDelay);lp.connect(scale);
     // the chime has its own path to the speakers that skips the music's gain, so it still sounds while the tab is in the background (the music is muted there)
     chimeBus=ctx.createGain();chimeBus.gain.value=VOL;chimeBus.connect(comp);
     cverb=ctx.createConvolver();cverb.buffer=ir;const cg=ctx.createGain();cg.gain.value=.5;cverb.connect(cg);cg.connect(chimeBus);
     sfxInit();
   }
-  // every track plays through its own bus (low-pass filter + gain), so one can be muffled out and the next opened up
-  function openBus(t,sweep){const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.Q.value=.5;f.connect(g);g.connect(master);
-    if(sweep){f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(16000,t+STEP*16);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(1,t+.08)}
-    else f.frequency.value=18000;
-    return{in:f,f,g}}
   function env(g,t,a,peak,dec,sus){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(Math.max(sus,.0001),t+a+dec)}
   function osc(type,f,t,dur,det){const o=ctx.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.start(t);o.stop(t+dur);return o}
-  function pad(t,notes,dur){const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=.6;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+dur*.5);f.frequency.linearRampToValueAtTime(600,t+dur);
+  function pad(t,notes,dur,vol){const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=.6;f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+dur*.5);f.frequency.linearRampToValueAtTime(600,t+dur);
     const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.4);g.gain.setValueAtTime(1,t+dur-.4);g.gain.linearRampToValueAtTime(0,t+dur+1.2);
     f.connect(g);g.connect(out.in);g.connect(verb);
-    for(const n of notes)for(const det of [-8,7]){const o=osc('sawtooth',mtof(n),t,dur+1.3,det),og=ctx.createGain();og.gain.value=.011*(TRACKS[cur].vol||1);o.connect(og);og.connect(f)}}
-  function bass(t,n){if(TRACKS[cur].s808)return sub808(t,n,STEP*(n<36?7:5),.3);
-    const o=osc('sawtooth',mtof(n),t,STEP*3),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';if(TRACKS[cur].pop){f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(300,t+.09)}else f.frequency.value=330;
+    for(const n of notes)for(const det of [-8,7]){const o=osc('sawtooth',mtof(n),t,dur+1.3,det),og=ctx.createGain();og.gain.value=.009*(vol||1);o.connect(og);og.connect(f)}}
+  function bass(t,n){const o=osc('sawtooth',mtof(n),t,STEP*3),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.frequency.value=330;
     env(g,t,.012,.22,STEP*2.4,.001);o.connect(f);f.connect(g);g.connect(out.in);
     const sb=osc('sine',mtof(n),t,STEP*3),sg=ctx.createGain();env(sg,t,.01,.26,STEP*2.6,.001);sb.connect(sg);sg.connect(out.in)}   // sine underneath so it carries on small speakers
   function pluck(t,n,a){const o=osc(a.type,mtof(n),t,.9),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.frequency.setValueAtTime(a.cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(500,a.cut/4),t+.25);
@@ -1073,6 +1041,9 @@ async function init(){
     env(g,t,.002,peak,dur,.0003);s.connect(f);f.connect(g);g.connect(out.in);s.start(t);s.stop(t+dur+.05)}
   function kick(t,peak){const o=osc('sine',120,t,.3),g=ctx.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(g,t,.002,peak,.24,.001);o.connect(g);g.connect(out.in)}
   // gta-vi-ish instruments: fm electric piano, brass stabs, a vibrato lead, strummed guitar, and the drum kit (gated snare, clap, cowbell, congas, clave, toms)
+  function drone(t,n,dur){const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=240;   // a low held note under everything
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.6);g.gain.setValueAtTime(.2,t+dur-.3);g.gain.linearRampToValueAtTime(0,t+dur+.8);f.connect(g);g.connect(out.in);
+    for(const [ty,x,det] of [['sine',1,0],['triangle',1,6],['sine',2,-4]]){const o=osc(ty,mtof(n)*x,t,dur+.9,det),og=ctx.createGain();og.gain.value=x===2?.35:1;o.connect(og);og.connect(f)}}
   function epiano(t,n,dur,p){const f=mtof(n),car=osc('sine',f,t,dur+.1),mod=osc('sine',f,t,dur+.1),mg=ctx.createGain(),g=ctx.createGain();
     mg.gain.setValueAtTime(f*2.6,t);mg.gain.exponentialRampToValueAtTime(f*.3,t+.4);mod.connect(mg);mg.connect(car.frequency);   // the fm "index" decays: bright tine first, then mellow
     env(g,t,.003,p,dur,.0005);car.connect(g);g.connect(out.in);g.connect(verb)}
@@ -1114,60 +1085,47 @@ async function init(){
     env(g,t,.004,peak,dec,.0003);env(g2,t,.004,peak*.35,dec*.6,.0003);o.connect(g);o2.connect(g2);for(const x of [g,g2]){x.connect(chimeBus);x.connect(cverb)}}
   function stinger(t){[72,76,79,84,88].forEach((n,i)=>bell(t+i*.09,n,i===4?.045:.035,i===4?1.6:.9))}
   function arrival(t){[72,84,88,91].forEach(n=>bell(t,n,.035,1.8))}
+  const isOn=n=>(LEVELS[lvl][n]||0)>0;
   function play(i,t){
-    const T=TRACKS[cur],bar=Math.floor(i/16),c=T.ch[Math.floor(i/32)%4],k=i%16;
-    if(i%32===0)pad(t,c.pad,STEP*32);
-    if(i>=bassFrom&&T.bass[k]!==undefined)bass(t,c.b+T.bass[k]);                       // the bass line comes in after the first bar
-    if(T.arp.on[k])pluck(t,c.pad[T.arp.pat[k%T.arp.pat.length]%5]+(T.arp.oct||12),T.arp);
-    if(i>=bassFrom){                                                                       // the other parts come in with the bass
-      if(T.ep&&T.ep.on[k])for(const x of [1,2,3])epiano(t,c.pad[x],STEP*3,T.ep.gain);
-      if(T.brass&&T.brass.on[k])brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,T.brass.gain);
-      if(T.mel){const m=T.mel.n,j=i%32,v=m[j];if(v>=0){let d=1;while(d<7&&m[(j+d)%32]<0)d++;
-        lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,T.mel.gain)}}}
-    if(T.dr==='mission'){                                                                  // soft and ticking: a kick every other beat, a rim tick, quiet hats
-      if(k===0||(k===10&&bar%2))kick(t,.26);
-      if(k===8||k===12&&bar%4===3)snare(t,.05,.1);
-      if(k===4||k===12)noise(t,.03,'bandpass',3200,.05);
-      if(k%2===0)noise(t,.02,'highpass',9000,k%4===0?.018:.01);
-    }else if(T.dr==='drive'){                                                              // laid-back backbeat with a long snare tail
-      if(k===0||k===8||(k===10&&bar%2))kick(t,.28);
-      if(k===4||k===12)snare(t,.07,.2);
-      if(k%2===0)noise(t,.035,'highpass',8200,k%4===0?.022:.012);
-    }else if(T.dr==='trap'){                                                               // half-time: snare on the 3, kicks off the grid, hats that roll
-      if(k===0||k===6||k===10||(bar%2&&(k===3||k===7)))kick(t,.3);
-      if(k===8){clap(t,.085);snare(t,.07,.12)}
-      if(k%2===0)noise(t,.025,'highpass',8800,k%4===0?.026:.016);
-      if(bar%2&&k>=12)noise(t,.02,'highpass',9000,.014+(k-12)*.004);                       // hat roll
-      if(k===15&&bar%4===3)noise(t,.25,'highpass',6500,.035);
-    }else if(T.dr==='disco'){
-      if(k%4===0)kick(t,.3);
-      if(k===4||k===12){clap(t,.07);noise(t,.14,'bandpass',2200,.05)}
-      if(k%4===2)noise(t,.11,'highpass',7000,.038);
-      else if(k%2===1)noise(t,.025,'highpass',8500,.012);
-    }else if(T.dr==='tense'){
-      if(k===0||k===8)kick(t,.3);
-      if(k===12||(k===6&&bar%2))noise(t,.1,'bandpass',2100,.05);
-      if(k%2===0)noise(t,.018,'bandpass',k%4===0?4200:3300,k%4===0?.05:.032);                  // the ticking clock
-      if(k===15)noise(t,.2,'highpass',6500,.02);
+    const c=CH[Math.floor(i/32)%4],k=i%16,bar=Math.floor(i/16),L=n=>{dest=lbus[n]};
+    if(i%32===0){
+      if(isOn('drone')){L('drone');drone(t,c.b,STEP*32)}
+      if(isOn('pad')){L('pad');pad(t,c.pad,STEP*32,1)}
+      if(isOn('big')){L('big');pad(t,c.pad.map(x=>x+12),STEP*32,1.7)}                       // an octave up and stronger: the swell
     }
-  }
-  function setTrack(i,intro){const old=out;cur=i;step=0;bassFrom=intro?16:0;STEP=60/TRACKS[cur].bpm/4;echoDelay.delayTime.setValueAtTime(STEP*3,next);
-    out=openBus(next,true);if(old)old.g.gain.setTargetAtTime(0,next,.3)}                          // old bus fades out, the new one opens up
-  function sched(){if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;                         // the timer was throttled in a background tab: skip ahead instead of playing a burst
+    if(isOn('keys')&&k===0){L('keys');for(const x of [1,2,3])epiano(t,c.pad[x],STEP*6,.016)}
+    if(isOn('pulse')&&(k%2===0||k===7)){L('pulse');bass(t,c.b+(k===7?12:0))}
+    if(isOn('bells')){const dense=lvl>=4,at=dense?k%2===0:(k===0||k===6||k===12);
+      if(at){L('bells');pluck(t,c.pad[BP[(dense?k/2+bar:k/6+bar)%8]%5]+24,{type:'sine',cut:3800,gain:dense?.03:.04})}}
+    if(isOn('drums')){L('drums');
+      if(lvl>=4){                                                                        // the lift: four on the floor
+        if(k%4===0)kick(t,.3);if(k%4===2)noise(t,.11,'highpass',7000,.036);else if(k%2===1)noise(t,.025,'highpass',8500,.012);
+        if(i%128===0)noise(t,.9,'highpass',5000,.05)                                     // a crash on the first bar of the loop
+      }else{                                                                             // soft: a kick every so often, a rim tick, quiet hats
+        if(k===0||(k===10&&bar%2))kick(t,.26);
+        if(k===4||k===12)noise(t,.03,'bandpass',3200,.05);
+        if(k%2===0)noise(t,.02,'highpass',9000,k%4===0?.018:.01)}}
+    if(isOn('sub')){L('sub');if(k===0||k===10)sub808(t,c.b,STEP*6,.26);if(k===8)snare(t,.05,.1)}
+    if(isOn('tick')&&k%2===0){L('tick');noise(t,.018,'bandpass',k%4===0?4200:3300,k%4===0?.05:.032)}      // the ticking clock
+    if(isOn('tension')){L('tension');if(k%4===0)bass(t,40);if(k===6&&bar%2)brass(t,[64,68,71],STEP*2,.008)}  // an unresolved E that keeps asking
+    if(isOn('brass')&&(k===0||k===3||k===6||k===10)){L('brass');brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,.01)}
+    if(isOn('claps')&&(k===4||k===12)){L('claps');clap(t,.07)}
+    if(isOn('lead')){const j=i%32,v=MEL[j];if(v>=0){let d=1;while(d<7&&MEL[(j+d)%32]<0)d++;L('lead');lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,.026)}}
+    dest=null}
+  function applyLevel(t){const up=want>lvl&&want>=4;lvl=want;                                  // on a bar line: fade the layers to the new page's level
+    for(const n of LAYERS)lbus[n].gain.setTargetAtTime(LEVELS[lvl][n]||0,t,n==='big'?STEP*40:STEP*5);   // the swell takes its time
+    scale.gain.setTargetAtTime(MASTER[lvl],t,STEP*8);
+    if(up){dest=null;noise(t,1.2,'highpass',5200,.05)}}                                      // a rush of air into the finale
+  function sched(){if(next<ctx.currentTime-.2)next=ctx.currentTime+.05;                       // the timer was throttled in a background tab: skip ahead instead of playing a burst
     while(next<ctx.currentTime+.35){
-    if(rising&&step===dropStep){rising=false;dropStep=-1;setTrack(pending,pending!==HAPPY);if(pending===HAPPY)noise(next,1.2,'highpass',5200,.05)}        // the new track opens up on the bar line
-    else if(wantHappy&&!rising&&cur!==HAPPY&&step%16===0)setTrack(HAPPY,false)                                        // (music was muted: just switch)
-    else if(payPhase&&cur!==PAY&&cur!==HAPPY&&!rising&&step%16===0)setTrack(PAY,false)                                // (the pay page opened while nothing could be heard)
-    else if(!payPhase&&cur===PAY&&!wantHappy&&!rising&&step%16===0)setTrack(Math.random()*PLAYLIST|0,true)
-    else if(!introPhase&&cur===INTRO&&!payPhase&&!rising&&step%16===0)setTrack(Math.random()*PLAYLIST|0,true)                    // (music was muted when the invite was accepted: just switch)
-    else if(cur!==INTRO&&cur!==PAY&&step>=128*LOOPS&&!rising)setTrack(cur<PLAYLIST?(cur+1)%PLAYLIST:HAPPY,cur<PLAYLIST);                      // next track in the playlist (happy just keeps looping)
-    play(step,next);next+=STEP;step++}}
+      if(step%16===0&&lvl!==want&&step>=hold)applyLevel(next);                              // pages change the music on the bar line
+      play(step,next);next+=STEP;step++}}
   function level(){const live=on&&!document.hidden;master.gain.setTargetAtTime(live?VOL*duck:0,ctx.currentTime,live?1.6:.15)}   // music is silent while the tab is in the background
   async function start(){
     if(!ctx)build();
     if(ctx.state==='suspended')await ctx.resume();
     on=true;save(true);
-    if(!timer){out=openBus(ctx.currentTime,false);cur=wantHappy?HAPPY:payPhase?PAY:introPhase?INTRO:Math.random()*PLAYLIST|0;bassFrom=cur===HAPPY||cur===PAY?0:16;STEP=60/TRACKS[cur].bpm/4;echoDelay.delayTime.value=STEP*3;next=ctx.currentTime+.1;step=0;timer=setInterval(sched,100)}
+    if(!timer){lvl=want;for(const n of LAYERS)lbus[n].gain.value=LEVELS[lvl][n]||0;scale.gain.value=MASTER[lvl];echoDelay.delayTime.value=STEP*3;next=ctx.currentTime+.1;step=0;hold=0;timer=setInterval(sched,100)}
     level();ui()}
   function stop(){on=false;save(false);if(ctx)level();ui()}
   function ui(){btn.setAttribute('aria-pressed',String(on));btn.querySelector('use').setAttribute('href',on?'#i-snd-on':'#i-snd-off')}
@@ -1185,25 +1143,17 @@ async function init(){
   const park=ms=>{clearTimeout(susT);susT=setTimeout(()=>{if(document.hidden&&ctx)ctx.suspend()},ms)};
   document.addEventListener('visibilitychange',()=>{if(!ctx||!on)return;
     if(document.hidden){level();park(900)}else{clearTimeout(susT);ctx.resume();level()}});
-  // moves to another track on the next bar line (at least 1.2 s away): the old one is muffled by a closing filter, optionally with a chime flourish
-  function handoff(tr,chime){
-    const now=ctx.currentTime;let B=Math.ceil(step/16)*16;
-    while(next+(B-step)*STEP-now<1.2)B+=16;
-    pending=tr;dropStep=B;rising=true;const t0=now+.03,T=next+(B-step)*STEP;
-    out.f.frequency.setValueAtTime(Math.max(out.f.frequency.value,300),t0);out.f.frequency.exponentialRampToValueAtTime(320,T);
-    if(chime){stinger(t0);arrival(T);if(document.hidden){ctx.resume();park(4500)}}}   // started from a background tab (the pay link was just opened): keep the clock running long enough for the chime
   window.__music={duck(v){duck=v;if(ctx&&on)level()},start,
-    enter(){                                                         // the invite name was accepted: leave the waiting-room track
-      if(!introPhase)return;introPhase=false;
-      if(!ctx||!on||!timer||cur!==INTRO||rising)return;handoff(Math.random()*PLAYLIST|0,false)},
-    pay(v){                                                          // the pay page opened (or the guest went back): think music on, or back to the playlist
-      if(wantHappy||payPhase===v)return;payPhase=v;introPhase=false;
-      if(!ctx||!on||!timer||rising)return;
-      if(v&&cur!==PAY)handoff(PAY,false);else if(!v&&cur===PAY)handoff(Math.random()*PLAYLIST|0,false)},
-    happy(){                                                         // signed up: on to the happy track, with a chime flourish
-      if(wantHappy)return;wantHappy=true;introPhase=false;payPhase=false;if(!ctx||!on||!timer||cur===HAPPY)return;
-      if(rising){pending=HAPPY;return}handoff(HAPPY,true)}};
+    page(name){                                                      // the form moved to another page: the score gets a new set of layers on the next bar line
+      const v=PAGE[name];if(v===undefined||finale)return;want=v;if(!timer)lvl=v},
+    enter(){},pay(){},                                               // (the page now reports every step through page())
+    happy(){                                                         // signed up: on to the finale, with a chime flourish that lands on the bar line
+      if(finale)return;finale=true;want=4;if(!timer){lvl=4;return}
+      if(!ctx||!on)return;
+      const now=ctx.currentTime;let B=Math.ceil(step/16)*16;while(next+(B-step)*STEP-now<1.2)B+=16;
+      hold=B;stinger(now+.03);arrival(next+(B-step)*STEP);if(document.hidden){ctx.resume();park(4500)}}};   // (from a background tab, keep the clock running long enough for the chime)
   window.__sfx=sfx;
+  window.__music.page(window.__nyeStep||'intro');
   ui();
 })();
 
