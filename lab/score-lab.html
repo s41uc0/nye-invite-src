@@ -87,9 +87,9 @@ textarea#exp{width:100%;min-height:9rem;background:#0f0922;color:#d9ccf5;border:
 (function(){
 const AC=window.AudioContext||window.webkitAudioContext;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-const LAYERS=['drone','pad','bass','kick','snare','hats','perc','ep','arp','stab','choir','glit','chops','brass','jingle','lead','fx','tick'];
+const LAYERS=['drone','pad','bass','kick','snare','hats','perc','ep','arp','stab','choir','glit','chops','brass','lead','fx','tick'];
 const SIDE=['pad','ep','arp','stab','choir','glit','chops'],DRUMS=['kick','snare','hats','perc'];                       // layers that duck under the kick (sidechain pump)
-const NAMES={drone:'Low drone',pad:'Pad',bass:'Bass',kick:'Kick',snare:'Snare + clap',hats:'Hi-hats',perc:'Percussion',ep:'Keys',arp:'Arp / sequence',stab:'Stabs',choir:'Choir',glit:'Glitter',chops:'Synth chops',brass:'Brass hits',jingle:'Sleigh bells',lead:'Lead theme',fx:'Risers + crash',tick:'Clock tik-tock'};
+const NAMES={drone:'Low drone',pad:'Pad',bass:'Bass',kick:'Kick',snare:'Snare + clap',hats:'Hi-hats',perc:'Percussion',ep:'Keys',arp:'Arp / sequence',stab:'Stabs',choir:'Choir',glit:'Glitter',chops:'Synth chops',brass:'Brass hits',lead:'Lead theme',fx:'Risers + crash',tick:'Clock tik-tock'};
 const PAGES=['Invite','Preferences','Specify','Pay','Finale'],PSUB=['loading screen','pulse arrives','full groove','tense','everything'];
 const MASTER=[.55,.7,.85,.85,1],JSEQ=[0,1,2,3,4,4];
 
@@ -237,8 +237,7 @@ SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck
 
 
 /* G: a fork of F with an upbeat riff-hook and a punchy 80s lead (F stays as it is) */
-SCORES.push(Object.assign({},SCORES[5],{id:'G',name:'Vice Sessions: Upbeat',TH:null,lead:'punch',rows:[{"ep":0.5,"arp":0.5,"pad":1,"drone":0.5},{"pad":1,"arp":0.6,"drone":0.5,"glit":0.5,"hats":0.5,"stab":1},{"pad":1,"drone":0.5,"bass":0.5,"glit":1,"kick":1,"perc":0.5,"choir":1,"stab":1,"arp":0.5,"ep":0.5,"hats":0.5,"chops":0.5,"brass":0.5,"snare":0.5},{"hats":0.3,"drone":0.5,"choir":0.5,"ep":0.5,"pad":0.5,"bass":0.5,"tick":0.5,"arp":0.5},{"drone":1,"pad":1,"arp":0.8,"bass":1,"kick":1,"snare":1,"hats":1,"ep":1,"perc":1,"stab":1,"choir":1,"glit":0.7,"chops":1,"brass":1,"jingle":1,"lead":1,"fx":1}],names:Object.assign({},SCORES[5].names,{jingle:'Sleigh bells (very sparse)'}),
- play(i,t,U,on){SCORES[5].play.call(this,i,t,U,on);if(on('jingle')&&(i&15)===14&&((i>>4)%4)===3){U('jingle');jingle(t,.02)}},   // one quick shake of sleigh bells every fourth bar, as a pickup into the loop
+SCORES.push(Object.assign({},SCORES[5],{id:'G',name:'Vice Sessions: Upbeat',TH:null,lead:'punch',rows:[{"ep":0.5,"arp":0.5,"pad":1,"drone":0.5},{"pad":1,"arp":0.6,"drone":0.5,"glit":0.5,"hats":0.5,"stab":1},{"pad":1,"drone":0.5,"bass":0.5,"glit":1,"kick":1,"perc":0.5,"choir":1,"stab":1,"arp":0.5,"ep":0.5,"hats":0.5,"chops":0.5,"brass":0.5,"snare":0.5},{"hats":0.3,"drone":0.5,"choir":0.5,"ep":0.5,"pad":0.5,"bass":0.5,"tick":0.5,"arp":0.5},{"drone":1,"pad":1,"arp":0.8,"bass":1,"kick":1,"snare":1,"hats":1,"ep":1,"perc":1,"stab":1,"choir":1,"glit":0.7,"chops":1,"brass":1,"lead":1,"fx":1}]
 
  blurb:'F with a brighter, more upbeat hook. A syncopated, anthemic riff of short punchy notes: it climbs in the first four bars, lifts an octave in the second four, and lands back home. Played by a snappy detuned-saw lead instead of the vowel voice. Think 80s action and synth-pop hooks.',
  listen:'the climbing hook in bars 1 to 4, the lift in bars 5 to 8, how the short punchy notes sit on top of the groove',
@@ -349,8 +348,6 @@ function chops(t,notes,p){const f=lp(2800,1.2);f.frequency.setValueAtTime(3200,t
   for(const n of notes)for(const det of [-8,8]){const o=osc('sawtooth',mtof(n),t,.2,det);o.connect(f)}}
 function brass(t,notes,dur,p){const f=lp(900,.9);f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(3600,t+.06);f.frequency.exponentialRampToValueAtTime(1200,t+dur);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.015);g.gain.setValueAtTime(p*.8,t+dur*.6);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);g.connect(out());g.connect(verb);
   for(const n of notes)for(const det of [-7,7]){const o=osc('sawtooth',mtof(n),t,dur+.05,det);o.detune.setValueAtTime(det-130,t);o.detune.linearRampToValueAtTime(det,t+.05);o.connect(f)}}   // synth brass: each hit scoops up into the note
-function jingle(t,p){for(let j=0;j<3;j++){const tt=t+j*.045,v=p*(1-j*.2);noise(tt,.22,'bandpass',7600,v);                                    // a quick three-part shake of sleigh bells: bright, inharmonic partials with a fizz of noise
-  for(const fr of [3900,5100,6400,8100]){const o=osc('sine',fr*(1+Math.random()*.012),tt,.45),g=ctx.createGain();env(g,tt,.002,v*.28,.26,.0003);o.connect(g);g.connect(out());g.connect(verb)}}}
 function riser(t,dur){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='highpass';f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(6500,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.05);s.connect(f);f.connect(g);g.connect(out());s.start(t);s.stop(t+dur+.1)}
 function leadNote(kind,t,n,dur,p){const f=mtof(n),g=ctx.createGain();
