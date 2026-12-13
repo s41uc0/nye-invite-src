@@ -1007,8 +1007,8 @@ async function init(){
   const MEL=[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],BP=[4,2,3,1,4,3,2,0];
   const LAYERS=['drone','keys','pad','drumline','pulse','bells','drums','sub','tick','tension','brass','claps','lead','big'];
   const LEVELS=[                                                                    // one row per page: invite, preferences, specify, pay, done
-    {drone:1,keys:1,pad:.8,drumline:.8},                                           // loading-screen drone, one soft chord a bar and a little drum line
-    {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + a pulsing bass and sparse bells (the drum line carries on)
+    {drone:1,pad:.8,drumline:.8},                                                  // loading-screen drone, a pad and a little drum line (no chimes yet)
+    {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + the electric piano chime, a pulsing bass and sparse bells (the drum line carries on)
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
     {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
