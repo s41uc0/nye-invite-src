@@ -11,6 +11,9 @@ configuration:
   payment_url:
     name: Payment link (Tikkie)
     description: Guests must open this link before they can join. They count as paid in good faith; you verify in the guest list.
+  alt_pay_text:
+    name: Other way to pay
+    description: Shown to guests who tap "Can't use Tikkie?" (for example from the UK), such as your IBAN or a Wise or PayPal link. They count as paid in good faith and show up flagged in the guest list. Leave empty to show a generic "we'll message you" note.
   admin_key:
     name: Admin key
     description: Only needed for the admin page on port 8080 (/admin?key=...). The panel in Home Assistant needs no key.

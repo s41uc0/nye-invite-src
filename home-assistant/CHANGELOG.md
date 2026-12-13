@@ -12,3 +12,7 @@
 ## 1.0.2
 
 - New music: pop, disco-house and trap playlist, softer happy track.
+
+## 1.1.0
+
+- "Can't use Tikkie?" button on the pay page for guests who can't (like from the UK). New option: other way to pay. They show up flagged in the guest list.

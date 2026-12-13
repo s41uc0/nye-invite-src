@@ -202,6 +202,8 @@
   .pay-text{margin:0;color:var(--mute);font-size:.9rem}
   .again{color:var(--mute);opacity:.45;font-size:.75rem;text-decoration:underline;text-underline-offset:.2em}
   .again:hover{opacity:.8}
+  button.again{background:none;border:0;padding:var(--space-xs);cursor:pointer;font-family:inherit;opacity:.7}
+  .altbox{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs);max-width:28rem}
   .paid{color:var(--ok);font-weight:600;margin:0}
 </style>
 </head>
@@ -311,6 +313,8 @@
   <section class="step center" data-step="pay" hidden>
     <svg class="ic big" aria-hidden="true"><use href="#i-ticket"/></svg>
     <div class="head"><h2 class="title" data-i="payTitle"></h2><p class="hint" id="payFirstText"></p></div>
+    <button type="button" class="again alt" id="altOpen" data-i="altLink" hidden></button>
+    <div class="altbox" id="altBox" hidden><p class="pay-text" id="altText"></p><button type="button" class="ghost" id="altGo" data-i="altGo"></button></div>
   </section>
 
   <!-- confirmation -->
@@ -352,7 +356,7 @@ const I18N = {
     doneTitle:"You're on the list", doneSub:"See you at 9!", edit:"Change my answers",
     paidMsg:"Paid ✓ Thanks!", payText:p=>`Last thing: pay your €${p} via iDEAL and your spot is locked in.`, payBtn:p=>`Pay €${p} via iDEAL`,
     go:"Count me in", update:"Save", needName:"Put your name in first.",
-    saveErr:"Didn't save. Check your connection and try again.", payErr:"Couldn't open the payment. Try again in a minute.", payTitle:"One last thing", payFirstText:p=>`Pay your €${p} via Tikkie, it opens in a new tab. You're on the list the moment you open it.`, payFirstBtn:p=>`Pay €${p} via Tikkie`, tikkieAgain:"Open Tikkie again",
+    saveErr:"Didn't save. Check your connection and try again.", payErr:"Couldn't open the payment. Try again in a minute.", payTitle:"One last thing", payFirstText:p=>`Pay your €${p} via Tikkie, it opens in a new tab. You're on the list the moment you open it.`, payFirstBtn:p=>`Pay €${p} via Tikkie`, tikkieAgain:"Open Tikkie again", altLink:"Can't use Tikkie? (like from the UK)", altDefault:"No stress, we'll sort it another way, like a bank transfer. Tap below and we'll message you the details.", altGo:"Put me on the list",
     offline:"Can't reach the server right now."
   },
   nl:{
@@ -367,7 +371,7 @@ const I18N = {
     doneTitle:"Je staat op de lijst", doneSub:"Tot 21:00!", edit:"Antwoorden aanpassen",
     paidMsg:"Betaald ✓ Bedankt!", payText:p=>`Nog even je €${p} betalen met iDEAL en je plek is geregeld.`, payBtn:p=>`Betaal €${p} met iDEAL`,
     go:"Ik kom", update:"Opslaan", needName:"Vul eerst je naam in.",
-    saveErr:"Opslaan lukte niet. Check je verbinding en probeer het nog eens.", payErr:"Betalen openen lukte niet. Probeer het zo nog eens.", payTitle:"Nog één ding", payFirstText:p=>`Betaal je €${p} via Tikkie, die opent in een nieuw tabblad. Je staat op de lijst zodra je hem opent.`, payFirstBtn:p=>`Betaal €${p} via Tikkie`, tikkieAgain:"Tikkie opnieuw openen",
+    saveErr:"Opslaan lukte niet. Check je verbinding en probeer het nog eens.", payErr:"Betalen openen lukte niet. Probeer het zo nog eens.", payTitle:"Nog één ding", payFirstText:p=>`Betaal je €${p} via Tikkie, die opent in een nieuw tabblad. Je staat op de lijst zodra je hem opent.`, payFirstBtn:p=>`Betaal €${p} via Tikkie`, tikkieAgain:"Tikkie opnieuw openen", altLink:"Geen Tikkie? (bijv. vanuit het VK)", altDefault:"Geen stress, we regelen het op een andere manier, bijvoorbeeld een overschrijving. Tik hieronder en we sturen je de gegevens.", altGo:"Zet me op de lijst",
     offline:"Geen verbinding met de server."
   }
 };
@@ -450,7 +454,7 @@ async function api(path,body){
 async function refreshState(){
   const j=await api('api/state');
   const sig=JSON.stringify(j);
-  state.got=true;state.pay=!!j.pay;state.payFirst=!!j.payFirst;state.payUrl=j.payUrl||'';state.price=j.price||'10.00';state.count=j.count;
+  state.got=true;state.pay=!!j.pay;state.payFirst=!!j.payFirst;state.payUrl=j.payUrl||'';state.altOn=!!j.altOn;state.altText=j.altText||'';state.price=j.price||'10.00';state.count=j.count;
   if(sig===state.sig){return false}
   state.sig=sig;
   for(const k of KIND_LIST)state.srv[k]=new Map((j.items[k]||[]).map(e=>[e.k,e]));
@@ -598,7 +602,7 @@ function renderGo(){
   $('foot').hidden=(s==='done'||s==='intro');
   if(s==='prefs'){b.textContent=t('next');b.disabled=!($('name').value.trim()&&state.alc&&state.weed)}
   else if(s==='specify'){b.textContent=t(needsPay()?'next':state.me?'update':'go');b.disabled=state.saving}
-  else if(s==='pay'){$('payFirstText').textContent=t('payFirstText',state.price);b.textContent=t('payFirstBtn',state.price);b.disabled=state.saving}   // the big button next to Back is the pay link
+  else if(s==='pay'){$('payFirstText').textContent=t('payFirstText',state.price);b.textContent=t('payFirstBtn',state.price);b.disabled=state.saving;$('altOpen').hidden=!state.altOn;if(!state.altOn)$('altBox').hidden=true}   // the big button next to Back is the pay link
 }
 function renderDone(){
   const paid=!!(state.me&&state.me.paid),ag=$('tikkieAgain');
@@ -659,6 +663,11 @@ async function payNow(){
   window.__music&&__music.happy();                                                  // the chime and the happy track start the moment the link is opened
   save();                                                                           // opening the link is what puts them on the list
 }
+$('altOpen').addEventListener('click',()=>{const bx=$('altBox');bx.hidden=!bx.hidden;$('altText').textContent=state.altText||t('altDefault')});
+$('altGo').addEventListener('click',async()=>{                                       // no Tikkie: same as opening the link (good faith), but flagged for the host
+  $('altGo').disabled=true;
+  try{await api('api/pay',{id:guestId,alt:true});state.clicked=true;try{localStorage.setItem('nye-payclick',guestId)}catch(e){}}catch(e){setMsg(()=>t('payErr'),'err');$('altGo').disabled=false;return}
+  window.__music&&__music.happy();save();$('altGo').disabled=false});
 $('payBtn').addEventListener('click',async()=>{
   const b=$('payBtn');b.disabled=true;
   try{

@@ -67,6 +67,8 @@ const MOLLIE_KEY = E.MOLLIE_API_KEY || '', MOLLIE_BASE = E.MOLLIE_API_BASE || 'h
 const PUBLIC_URL = (E.PUBLIC_URL || '').replace(/\/+$/, '');
 const PAYMENT_URL = /^https:\/\//.test(E.PAYMENT_URL || '') ? E.PAYMENT_URL : '';
 const LINK_MODE = () => !!PAYMENT_URL && !(MOLLIE_KEY && PUBLIC_URL);   // plain payment link (Tikkie): guests must have opened it before they can get on the list
+const ALT_PAY = String(E.ALT_PAY_TEXT || '').replace(/\s+/g, ' ').trim().slice(0, 400);   // shown to guests who can't use Tikkie (for example from the UK): how else to pay you
+const altIds = new Set();                                              // guest ids that picked "another way"
 const clicks = new Map();                                              // guest id -> when they opened the link
 const MAX_GUESTS = 500, KINDS = ['alcohol', 'soft', 'food'];
 // "Who invited you?": a soft gate on the first page. Accepted: the hosts, a whitelist (INVITERS, comma separated) and anyone already on the list.
@@ -114,7 +116,7 @@ function publicState() {
       return { k: e.k, l, n: e.n };
     });
   }
-  return { count: guests.size, items, pay: !!(MOLLIE_KEY && PUBLIC_URL) || !!PAYMENT_URL, price: PRICE, payFirst: LINK_MODE(), payUrl: LINK_MODE() ? PAYMENT_URL : '' };
+  return { count: guests.size, items, pay: !!(MOLLIE_KEY && PUBLIC_URL) || !!PAYMENT_URL, price: PRICE, payFirst: LINK_MODE(), payUrl: LINK_MODE() ? PAYMENT_URL : '', altOn: LINK_MODE(), altText: LINK_MODE() ? ALT_PAY : '' };
 }
 const ownView = g => ({ id: g.id, name: g.name, alc: g.alc, weed: g.weed, alcohol: g.alcohol, soft: g.soft, food: g.food, paid: !!(g.paid || g.claimed) });
 
@@ -191,7 +193,7 @@ function serveStatic(res, pathname) {
 const rootName = g => { const r = g.rootId && guests.get(g.rootId); return r && r.id !== g.invitedById ? r.name : ''; };   // only shown when it differs from who invited them
 function adminPage(key) {
   const st = publicState();
-  const rows = [...guests.values()].sort((a, b) => a.at - b.at).map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.invitedBy || '')}</td><td>${esc(rootName(g))}</td><td>${g.alc === 'yes' ? esc((g.alcohol || []).map(i => i.l).join(', ')) : '<i>no alcohol</i>'}</td><td>${esc((g.soft || []).map(i => i.l).join(', '))}</td><td>${esc((g.food || []).map(i => i.l).join(', '))}</td><td>${g.weed === 'yes' ? '🌿' : ''}</td><td>${g.paid ? '✅' : g.claimed ? `🔗 clicked <button data-ok="${esc(g.id)}">verified</button>` : ''}</td><td><button data-id="${esc(g.id)}">delete</button></td></tr>`).join('');
+  const rows = [...guests.values()].sort((a, b) => a.at - b.at).map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.invitedBy || '')}</td><td>${esc(rootName(g))}</td><td>${g.alc === 'yes' ? esc((g.alcohol || []).map(i => i.l).join(', ')) : '<i>no alcohol</i>'}</td><td>${esc((g.soft || []).map(i => i.l).join(', '))}</td><td>${esc((g.food || []).map(i => i.l).join(', '))}</td><td>${g.weed === 'yes' ? '🌿' : ''}</td><td>${g.paid ? '✅' : g.claimed ? `🔗 ${g.alt ? 'pays another way' : 'clicked'} <button data-ok="${esc(g.id)}">verified</button>` : ''}</td><td><button data-id="${esc(g.id)}">delete</button></td></tr>`).join('');
   const tot = kind => st.items[kind].sort((a, b) => b.n - a.n).map(i => `${esc(i.l)} <b>${i.n}</b>`).join(' · ') || '-';
   return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NYE admin</title>
 <style>body{font:15px system-ui;margin:1.5rem;background:#111;color:#eee}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:.4rem .6rem;text-align:left;vertical-align:top}a{color:#6cf}button{cursor:pointer}</style>
@@ -206,7 +208,7 @@ await fetch('api/admin/delete',{method:'POST',headers:{'content-type':'applicati
 function csv() {
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
   return ['name,invited_by,counts_against,alcohol,soft,food,weed,paid', ...[...guests.values()].sort((a, b) => a.at - b.at).map(g =>
-    [g.name, g.invitedBy || '', rootName(g), (g.alcohol || []).map(i => i.l).join('; '), (g.soft || []).map(i => i.l).join('; '), (g.food || []).map(i => i.l).join('; '), g.weed, g.paid ? 'yes' : g.claimed ? 'clicked' : 'no'].map(q).join(','))].join('\n');
+    [g.name, g.invitedBy || '', rootName(g), (g.alcohol || []).map(i => i.l).join('; '), (g.soft || []).map(i => i.l).join('; '), (g.food || []).map(i => i.l).join('; '), g.weed, g.paid ? 'yes' : g.claimed ? (g.alt ? 'other way' : 'clicked') : 'no'].map(q).join(','))].join('\n');
 }
 
 // ---- who invited you ----
@@ -302,7 +304,7 @@ const server = http.createServer(async (req, res) => {
       if (!prev && LINK_MODE() && !clicks.has(id)) return json(res, 402, { error: 'pay first' });
       if (!prev && guests.size >= MAX_GUESTS) return json(res, 409, { error: 'full' });
       const g = {
-        ...(prev || {}), ...(inv ? { invitedBy: inv.name, invitedById: inv.id, rootId: inv.rootId } : {}), ...(clicks.has(id) && !(prev && prev.claimed) ? { claimed: clicks.get(id) } : {}), id, name, alc, weed, at: prev ? prev.at : Date.now(),
+        ...(prev || {}), ...(inv ? { invitedBy: inv.name, invitedById: inv.id, rootId: inv.rootId } : {}), ...(clicks.has(id) && !(prev && prev.claimed) ? { claimed: clicks.get(id) } : {}), ...(altIds.has(id) ? { alt: true } : {}), id, name, alc, weed, at: prev ? prev.at : Date.now(),
         alcohol: alc === 'yes' ? cleanItems(b.alcohol) : [], soft: cleanItems(b.soft), food: cleanItems(b.food)
       };
       guests.set(id, g); persist();
@@ -313,8 +315,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readJson(req);
       if (LINK_MODE() && ID_RE.test(String(b.id || ''))) {                 // link mode: payment comes first, before the guest exists
         const at = clicks.get(b.id) || Date.now(); clicks.set(b.id, at);
-        const g0 = guests.get(b.id); if (g0 && !g0.claimed) { g0.claimed = at; persist(); }
-        return json(res, 200, { url: PAYMENT_URL });
+        if (b.alt === true) altIds.add(b.id);                              // "can't use Tikkie": same good-faith rule, but flagged so you know to sort it out
+        const g0 = guests.get(b.id); if (g0 && !g0.claimed) { g0.claimed = at; if (altIds.has(b.id)) g0.alt = true; persist(); }
+        return json(res, 200, { url: b.alt === true ? '' : PAYMENT_URL });
       }
       const g = ID_RE.test(String(b.id || '')) && guests.get(b.id);
       if (!g) return json(res, 404, { error: 'sign up first' });
