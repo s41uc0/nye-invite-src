@@ -38,6 +38,15 @@
   .clock .d.tk{animation:tk .45s cubic-bezier(.2,.8,.2,1)}
   @keyframes tk{from{transform:translateY(-.55em);opacity:0;filter:blur(3px)}to{transform:none;opacity:1;filter:none}}
   body.cdon .stage,body.cdon .hero{opacity:0;pointer-events:none;transition:opacity .6s}
+  body.noui>*:not(canvas):not(script):not(svg):not(#scoreMenu):not(#stars):not(#sky):not(.credit){opacity:0!important;pointer-events:none!important;transition:opacity .4s}   /* U: only the sky, the skyline and the fireworks */
+  .menu{position:fixed;z-index:9;left:50%;bottom:var(--r-md);transform:translateX(-50%);width:min(26rem,92vw);padding:.8rem 1rem;background:rgba(20,10,40,.94);border:1px solid rgba(255,255,255,.16);border-radius:.6rem;color:var(--text);font-size:.85rem;display:flex;flex-direction:column;gap:.5rem}
+  .menu[hidden]{display:none}
+  .menu-row{display:flex;align-items:center;justify-content:space-between}
+  .menu-auto{background:none;border:1px solid rgba(255,255,255,.25);border-radius:.4rem;color:var(--mute);padding:.2rem .6rem;cursor:pointer;font:inherit}
+  .menu-auto[aria-pressed=true]{color:var(--text);border-color:var(--accent)}
+  .menu input[type=range]{width:100%;accent-color:var(--accent)}
+  .menu-ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:.72rem}
+  .menu-hint{margin:0;color:var(--mute);font-size:.72rem}
   body.cdon .card{pointer-events:none}
   #cd{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;padding:var(--r-md)}
   .cd-num{--c:#64d2ff;font-family:var(--font-display);font-size:clamp(9rem,36vw,28rem);line-height:.9;font-weight:400;letter-spacing:0;color:#fff;text-shadow:0 0 28px var(--c),0 0 90px color-mix(in srgb,var(--c) 45%,transparent);font-variant-numeric:tabular-nums}
@@ -242,6 +251,12 @@
 </svg>
 <div id="stars" aria-hidden="true"></div>
 <div id="cd" aria-hidden="true"><div class="cd-ring"></div><div class="cd-num" id="cdnum"></div><div class="cd-msg" id="cdmsg"></div><div class="cd-sub" id="cdsub"></div></div>
+<div class="menu" id="scoreMenu" role="dialog" aria-label="Score" hidden>
+  <div class="menu-row"><strong>Score</strong><button type="button" class="menu-auto" id="scoreAuto" aria-pressed="true">Auto: follows the page</button></div>
+  <input type="range" id="scoreRange" min="0" max="4" step="1" value="0" aria-label="Score level">
+  <div class="menu-ticks"><span>invite</span><span>prefs</span><span>specify</span><span>pay</span><span>finale</span></div>
+  <p class="menu-hint">M closes this · U hides the page · hold F for fireworks</p>
+</div>
 <canvas id="smoke" aria-hidden="true"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <img id="sky" src="skyline.png" alt="">
@@ -984,10 +999,17 @@ async function init(){
     parts=parts.filter(p=>!p.dead);
   }
   function shoot(n,gap){for(let i=0;i<n;i++)setTimeout(launch,i*(gap||160)+R(0,60))}
-  let lastF=0;
-  addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='f'||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
-    const el=e.target;if(el&&(el.isContentEditable||/^(input|textarea|select)$/i.test(el.tagName)))return;   // typing an "f" in a text box does not count
-    const now=performance.now();if(now-lastF<250)return;lastF=now;shoot(1+(Math.random()<.35)+(Math.random()<.15),130)});     // F = launch fireworks
+  let lastF=0,heldT=0,heldI=0;
+  const stopHold=()=>{clearTimeout(heldT);clearInterval(heldI);heldT=heldI=0};
+  function bigBurst(){const n=2+(Math.random()<.6)+(Math.random()<.3);                    // while F is held: a steady barrage
+    for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.85)}),R(0,90));
+    if(Math.random()<.35)burst(W*R(.05,.95),Y0*R(.1,.7));
+    if(Math.random()<.035)giant()}
+  addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='f'||e.ctrlKey||e.metaKey||e.altKey||e.repeat||heldT||heldI)return;
+    const el=e.target;if(el&&(el.isContentEditable||/^(input|textarea|select)$/i.test(el.tagName)&&el.type!=='range'))return;   // typing an "f" in a text box does not count
+    const now=performance.now();if(now-lastF>=250){lastF=now;shoot(1+(Math.random()<.35)+(Math.random()<.15),130)}           // a tap: a small volley
+    heldT=setTimeout(()=>{heldT=0;heldI=setInterval(bigBurst,120)},280)});                                                  // held for a moment: big bursts until it is let go
+  addEventListener('keyup',e=>{if(e.key.toLowerCase()==='f')stopHold()});addEventListener('blur',stopHold);
   window.__fx={shoot,giant,setRate(r){rate=r},
     finale(big){const n=big?40:16,span=big?3200:1600;if(big)setTimeout(()=>giant(),span*.5);
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
@@ -1013,7 +1035,7 @@ async function init(){
     {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
   const MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
-  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
+  let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,manual=null,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
   const wantOff=()=>{try{return localStorage.getItem('nye-music')==='off'}catch(e){return false}};
   const save=v=>{try{localStorage.setItem('nye-music',v?'on':'off')}catch(e){}};
   function build(){
@@ -1162,10 +1184,14 @@ async function init(){
     if(document.hidden){level();park(900)}else{clearTimeout(susT);ctx.resume();level()}});
   window.__music={duck(v){duck=v;if(ctx&&on)level()},start,
     page(name){                                                      // the form moved to another page: the score gets a new set of layers on the next bar line
-      const v=PAGE[name];if(v===undefined||finale)return;want=v;if(!timer)lvl=v},
+      const v=PAGE[name];if(v===undefined||finale||manual!==null)return;want=v;if(!timer)lvl=v},
+    manual(v){                                                       // the hidden score menu: pick a level by hand (null = follow the page again)
+      manual=v==null?null:Math.max(0,Math.min(4,v|0));
+      want=manual!==null?manual:finale?4:(PAGE[window.__nyeStep||'intro']||0);if(!timer)lvl=want},
+    current(){return want},
     enter(){},pay(){},                                               // (the page now reports every step through page())
     happy(){                                                         // signed up: on to the finale, with a chime flourish that lands on the bar line
-      if(finale)return;finale=true;want=4;if(!timer){lvl=4;return}
+      if(finale)return;finale=true;if(manual!==null)return;want=4;if(!timer){lvl=4;return}
       if(!ctx||!on)return;
       const now=ctx.currentTime;let B=Math.ceil(step/16)*16;while(next+(B-step)*STEP-now<1.2)B+=16;
       hold=B;stinger(now+.03);arrival(next+(B-step)*STEP);if(document.hidden){ctx.resume();park(4500)}}};   // (from a background tab, keep the clock running long enough for the chime)
@@ -1221,6 +1247,24 @@ async function init(){
   addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;pos=k===K[pos]?pos+1:(k===K[0]?1:0);
     if(pos===K.length){pos=0;timeTravel()}});
   if(location.hash==='#countdown')timeTravel();
+})();
+
+/* ---------- hidden keys: M = score menu, U = hide the page (just the sky and the fireworks), F (held) = fireworks barrage ---------- */
+(function(){
+  const menu=document.getElementById('scoreMenu'),range=document.getElementById('scoreRange'),auto=document.getElementById('scoreAuto');
+  const typing=e=>{const el=e.target;return el&&(el.isContentEditable||/^(textarea|select)$/i.test(el.tagName)||(/^input$/i.test(el.tagName)&&el.type!=='range'&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='button'))};
+  const mu=()=>window.__music;
+  function sync(){const m=mu();if(m&&m.current)range.value=m.current()}
+  function setAuto(on){auto.setAttribute('aria-pressed',String(on))}
+  range.addEventListener('input',()=>{const m=mu();if(!m)return;m.manual(+range.value);setAuto(false)});
+  auto.addEventListener('click',()=>{const m=mu();if(!m)return;m.manual(null);setAuto(true);sync()});
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+    if(e.key==='Escape'&&!menu.hidden){menu.hidden=true;return}
+    if(typing(e))return;
+    const k=e.key.toLowerCase();
+    if(k==='m'){menu.hidden=!menu.hidden;if(!menu.hidden)sync()}
+    else if(k==='u')document.body.classList.toggle('noui')});
 })();
 
 init();
