@@ -1010,7 +1010,7 @@ async function init(){
     {drone:1,keys:1,pad:.8,drumline:.8},                                           // loading-screen drone, one soft chord a bar and a little drum line
     {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + a pulsing bass and sparse bells (the drum line carries on)
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
-    {drone:1,keys:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                      // pay: the drums drop out, a clock ticks and an unresolved E pulses
+    {drone:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                             // pay: the drums and the piano drop out, a clock ticks and an unresolved E pulses
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
   const MASTER=[.5,.7,.85,.85,1],PAGE={intro:0,prefs:1,specify:2,pay:3,done:4};       // overall level per page: barely there at first, full at the end
   let ctx=null,chimeBus,cverb,susT=0,master,comp,verb,echoIn,echoDelay,noiseBuf,timer=0,step=0,next=0,on=false,duck=1,STEP=60/BPM/4,lvl=0,want=0,hold=0,finale=false,scale=null,mainIn=null,dest=null,lbus={},out={get in(){return dest||mainIn}};   // out.in is wherever the layer being played should go
@@ -1124,7 +1124,7 @@ async function init(){
         if(k%2===0)noise(t,.02,'highpass',9000,k%4===0?.018:.01)}}
     if(isOn('sub')){L('sub');if(k===0||k===10)sub808(t,c.b,STEP*6,.26);if(k===8)snare(t,.05,.1)}
     if(isOn('tick')&&k%2===0){L('tick');noise(t,.018,'bandpass',k%4===0?4200:3300,k%4===0?.05:.032)}      // the ticking clock
-    if(isOn('tension')){L('tension');if(k%4===0)bass(t,40);if(k===6&&bar%2)brass(t,[64,68,71],STEP*2,.008)}  // an unresolved E that keeps asking
+    if(isOn('tension')){L('tension');if(k%4===0)bass(t,40)}  // an unresolved E that keeps asking
     if(isOn('brass')&&(k===0||k===3||k===6||k===10)){L('brass');brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,.01)}
     if(isOn('claps')&&(k===4||k===12)){L('claps');clap(t,.07)}
     if(isOn('lead')){const j=i%32,v=MEL[j];if(v>=0){let d=1;while(d<7&&MEL[(j+d)%32]<0)d++;L('lead');lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,.026)}}
