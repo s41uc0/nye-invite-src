@@ -160,6 +160,7 @@
     body.docked .done-actions{margin-top:.1rem;gap:0}
     body.docked .paid,body.docked #edit{font-size:.8rem;padding:.25rem}
     body.docked .again{font-size:.68rem}
+    body.docked .chat{font-size:.85rem}
     body.docked .step.center{gap:.1rem}
   }
   @media (max-width:719px){body.docked .stage{padding:calc(var(--dock-top,var(--hero-h)) + .75rem) var(--r-md) var(--r-md)}}
@@ -202,6 +203,7 @@
   .pay-text{margin:0;color:var(--mute);font-size:.9rem}
   .again{color:var(--mute);opacity:.45;font-size:.75rem;text-decoration:underline;text-underline-offset:.2em}
   .again:hover{opacity:.8}
+  .chat{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor;padding:var(--space-2xs) 0}
   button.again{background:none;border:0;padding:var(--space-xs);cursor:pointer;font-family:inherit;opacity:.7}
   .altbox{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs);max-width:28rem}
   .paid{color:var(--ok);font-weight:600;margin:0}
@@ -325,6 +327,7 @@
       <p class="paid" id="paidMsg" data-i="paidMsg" hidden></p>
       <p class="pay-text" id="payText" hidden></p>
       <button type="button" class="go" id="payBtn" hidden></button>
+      <a class="chat" id="chatLink" data-i="chatLink" target="_blank" rel="noopener noreferrer" hidden></a>
       <button type="button" class="ghost" id="edit" data-i="edit"></button>
       <a class="again" id="tikkieAgain" target="_blank" rel="noopener noreferrer" hidden></a>
       <p class="msg" id="doneMsg" role="status"></p>
@@ -353,7 +356,7 @@ const I18N = {
     addDrink:"Add a drink…", addFood:"Add food…",
     yes:"Yes", no:"No", next:"Continue",
     count:n=>`<b>${n}</b> people said they're coming`,
-    doneTitle:"You're on the list", doneSub:"See you at 9!", edit:"Change my answers",
+    doneTitle:"You're on the list", doneSub:"See you at 9!", chatLink:"Join the group chat", edit:"Change my answers",
     paidMsg:"Paid ✓ Thanks!", payText:p=>`Last thing: pay your €${p} via iDEAL and your spot is locked in.`, payBtn:p=>`Pay €${p} via iDEAL`,
     go:"Count me in", update:"Save", needName:"Put your name in first.",
     saveErr:"Didn't save. Check your connection and try again.", payErr:"Couldn't open the payment. Try again in a minute.", payTitle:"One last thing", payFirstText:p=>`Pay your €${p} via Tikkie, it opens in a new tab. You're on the list the moment you open it.`, payFirstBtn:p=>`Pay €${p} via Tikkie`, tikkieAgain:"Open Tikkie again", altLink:"Can't use Tikkie? (like from the UK)", altDefault:"No stress, we'll sort it another way, like a bank transfer. Tap below and we'll message you the details.", altGo:"Put me on the list",
@@ -368,7 +371,7 @@ const I18N = {
     addDrink:"Drankje toevoegen…", addFood:"Eten toevoegen…",
     yes:"Ja", no:"Nee", next:"Verder",
     count:n=>`<b>${n}</b> mensen hebben gezegd dat ze komen`,
-    doneTitle:"Je staat op de lijst", doneSub:"Tot 21:00!", edit:"Antwoorden aanpassen",
+    doneTitle:"Je staat op de lijst", doneSub:"Tot 21:00!", chatLink:"Hop in de groepschat", edit:"Antwoorden aanpassen",
     paidMsg:"Betaald ✓ Bedankt!", payText:p=>`Nog even je €${p} betalen met iDEAL en je plek is geregeld.`, payBtn:p=>`Betaal €${p} met iDEAL`,
     go:"Ik kom", update:"Opslaan", needName:"Vul eerst je naam in.",
     saveErr:"Opslaan lukte niet. Check je verbinding en probeer het nog eens.", payErr:"Betalen openen lukte niet. Probeer het zo nog eens.", payTitle:"Nog één ding", payFirstText:p=>`Betaal je €${p} via Tikkie, die opent in een nieuw tabblad. Je staat op de lijst zodra je hem opent.`, payFirstBtn:p=>`Betaal €${p} via Tikkie`, tikkieAgain:"Tikkie opnieuw openen", altLink:"Geen Tikkie? (bijv. vanuit het VK)", altDefault:"Geen stress, we regelen het op een andere manier, bijvoorbeeld een overschrijving. Tik hieronder en we sturen je de gegevens.", altGo:"Zet me op de lijst",
@@ -607,6 +610,7 @@ function renderGo(){
 function renderDone(){
   const paid=!!(state.me&&state.me.paid),ag=$('tikkieAgain');
   ag.hidden=!(state.payFirst&&/^https:\/\//.test(state.payUrl||''));if(!ag.hidden){ag.href=state.payUrl;ag.textContent=t('tikkieAgain')}
+  const cl=$('chatLink'),cu=state.me&&state.me.chatUrl;cl.hidden=!/^https:\/\//.test(cu||'');if(!cl.hidden)cl.href=cu;   // the group chat link, only for people who are on the list
   $('paidMsg').hidden=!paid;
   const canPay=!paid&&state.pay&&!state.payFirst;
   $('payText').hidden=!canPay;$('payBtn').hidden=!canPay;

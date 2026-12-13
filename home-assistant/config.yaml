@@ -1,5 +1,5 @@
 name: NYE sign-up
-version: "1.2.0"
+version: "1.3.0"
 slug: nye_form
 description: New Year's Eve invite and sign-up page for friends (RSVP, drinks, food, fireworks)
 url: https://github.com/s41uc0/nye-invite-src
@@ -28,6 +28,7 @@ options:
   price: "10.00"
   payment_url: ""
   alt_pay_text: ""
+  chat_url: ""
   admin_key: ""
   mollie_api_key: ""
   public_url: ""
@@ -37,6 +38,7 @@ schema:
   price: str
   payment_url: "url?"
   alt_pay_text: "str?"
+  chat_url: "url?"
   admin_key: "password?"
   mollie_api_key: "password?"
   public_url: "url?"

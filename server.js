@@ -18,7 +18,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 // ---- command line flags (win over .env and the environment) ----
 const FLAGS = {
   '--port': 'PORT', '--host': 'HOST', '--data-file': 'DATA_FILE', '--admin-key': 'ADMIN_KEY', '--price': 'PRICE',
-  '--mollie-key': 'MOLLIE_API_KEY', '--public-url': 'PUBLIC_URL', '--payment-url': 'PAYMENT_URL'
+  '--mollie-key': 'MOLLIE_API_KEY', '--public-url': 'PUBLIC_URL', '--payment-url': 'PAYMENT_URL', '--chat-url': 'CHAT_URL'
 };
 const HELP = `Usage: ./make.sh [options]   (or: node server.js [options])
 
@@ -67,6 +67,7 @@ const MOLLIE_KEY = E.MOLLIE_API_KEY || '', MOLLIE_BASE = E.MOLLIE_API_BASE || 'h
 const PUBLIC_URL = (E.PUBLIC_URL || '').replace(/\/+$/, '');
 const PAYMENT_URL = /^https:\/\//.test(E.PAYMENT_URL || '') ? E.PAYMENT_URL : '';
 const LINK_MODE = () => !!PAYMENT_URL && !(MOLLIE_KEY && PUBLIC_URL);   // plain payment link (Tikkie): guests must have opened it before they can get on the list
+const CHAT_URL = /^https:\/\//.test(E.CHAT_URL || '') ? E.CHAT_URL : '';                  // the group chat: only handed to guests who are on the list (never in the public /api/state)
 const ALT_PAY = String(E.ALT_PAY_TEXT || '').replace(/\s+/g, ' ').trim().slice(0, 400);   // shown to guests who can't use Tikkie (for example from the UK): how else to pay you
 const altIds = new Set();                                              // guest ids that picked "another way"
 const clicks = new Map();                                              // guest id -> when they opened the link
@@ -118,7 +119,7 @@ function publicState() {
   }
   return { count: guests.size, items, pay: !!(MOLLIE_KEY && PUBLIC_URL) || !!PAYMENT_URL, price: PRICE, payFirst: LINK_MODE(), payUrl: LINK_MODE() ? PAYMENT_URL : '', altOn: LINK_MODE(), altText: LINK_MODE() ? ALT_PAY : '' };
 }
-const ownView = g => ({ id: g.id, name: g.name, alc: g.alc, weed: g.weed, alcohol: g.alcohol, soft: g.soft, food: g.food, paid: !!(g.paid || g.claimed) });
+const ownView = g => ({ id: g.id, name: g.name, alc: g.alc, weed: g.weed, alcohol: g.alcohol, soft: g.soft, food: g.food, paid: !!(g.paid || g.claimed), chatUrl: CHAT_URL });
 
 // ---- Mollie (iDEAL) ----
 async function mollie(p, opts = {}) {

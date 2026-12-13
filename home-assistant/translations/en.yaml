@@ -14,6 +14,9 @@ configuration:
   alt_pay_text:
     name: Other way to pay
     description: Shown to guests who tap "Can't use Tikkie?" (for example from the UK), such as your IBAN or a Wise or PayPal link. They count as paid in good faith and show up flagged in the guest list. Leave empty to show a generic "we'll message you" note.
+  chat_url:
+    name: Group chat link
+    description: Shown as a link on the final page once someone is on the list, for example your WhatsApp or Signal group invite link. Only guests on the list ever get it. Must start with https.
   admin_key:
     name: Admin key
     description: Only needed for the admin page on port 8080 (/admin?key=...). The panel in Home Assistant needs no key.

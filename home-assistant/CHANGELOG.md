@@ -20,3 +20,7 @@
 ## 1.2.0
 
 - New music: one layered score that follows the form (loading-screen drone on the invite page, building up to a big finale after signing up).
+
+## 1.3.0
+
+- A link to the group chat on the final page (new option: group chat link). Only people on the list get it.
