@@ -16,3 +16,7 @@
 ## 1.1.0
 
 - "Can't use Tikkie?" button on the pay page for guests who can't (like from the UK). New option: other way to pay. They show up flagged in the guest list.
+
+## 1.2.0
+
+- New music: one layered score that follows the form (loading-screen drone on the invite page, building up to a big finale after signing up).
