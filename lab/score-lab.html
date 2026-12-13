@@ -68,9 +68,9 @@ kbd{background:#1d1238;border:1px solid var(--ln);border-radius:5px;padding:0 .3
 (function(){
 const AC=window.AudioContext||window.webkitAudioContext;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
-const LAYERS=['drone','pad','bass','kick','snare','hats','perc','ep','arp','stab','choir','glit','lead','fx','tick','tension'];
+const LAYERS=['drone','pad','bass','kick','snare','hats','perc','ep','arp','stab','choir','glit','lead','fx','tick'];
 const SIDE=['pad','ep','arp','stab','choir','glit'],DRUMS=['kick','snare','hats','perc'];                       // layers that duck under the kick (sidechain pump)
-const NAMES={drone:'Low drone',pad:'Pad',bass:'Bass',kick:'Kick',snare:'Snare + clap',hats:'Hi-hats',perc:'Percussion',ep:'Keys',arp:'Arp / sequence',stab:'Stabs',choir:'Choir',glit:'Glitter',lead:'Lead theme',fx:'Risers + crash',tick:'Clock tick',tension:'Tension pedal'};
+const NAMES={drone:'Low drone',pad:'Pad',bass:'Bass',kick:'Kick',snare:'Snare + clap',hats:'Hi-hats',perc:'Percussion',ep:'Keys',arp:'Arp / sequence',stab:'Stabs',choir:'Choir',glit:'Glitter',lead:'Lead theme',fx:'Risers + crash',tick:'Clock tik-tock'};
 const PAGES=['Invite','Preferences','Specify','Pay','Finale'],PSUB=['loading screen','pulse arrives','full groove','tense','everything'];
 const MASTER=[.55,.7,.85,.85,1],JSEQ=[0,1,2,3,4,4];
 
@@ -83,7 +83,7 @@ const SCORES=[
  ch:[{b:45,pad:[57,60,64,67],ep:[60,64,67,71],arp:[69,72,76,79]},{b:41,pad:[57,60,65,69],ep:[60,64,69,72],arp:[65,69,72,77]},{b:36,pad:[55,60,64,67],ep:[59,64,67,71],arp:[67,72,76,79]},{b:43,pad:[55,59,62,67],ep:[59,62,67,69],arp:[67,71,74,79]}],
  mel:[[0,76,4],[4,76,2],[6,79,2],[8,76,4],[12,72,4],[16,77,4],[20,77,2],[22,76,2],[24,72,6],[30,69,2],[32,76,4],[36,79,4],[40,79,4],[44,76,4],[48,74,6],[54,71,2],[56,74,4],[60,67,4],[64,76,4],[68,76,2],[70,79,2],[72,81,6],[78,79,2],[80,77,4],[84,81,4],[88,77,4],[92,72,4],[96,76,4],[100,79,4],[104,84,8],[112,83,4],[116,79,4],[120,74,8]],
  lead:'bright',
- rows:[{drone:1,pad:.8,arp:.4},{drone:1,pad:1,arp:.7,bass:.8,hats:.5,kick:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:.8,hats:1,ep:1},{drone:1,pad:1,arp:.6,hats:.3,tick:1,tension:1},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,lead:1,fx:1}],
+ rows:[{drone:1,pad:.8,arp:.4},{drone:1,pad:1,arp:.7,bass:.8,hats:.5,kick:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:.8,hats:1,ep:1},{drone:1,pad:1,arp:.6,hats:.3,tick:1},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,lead:1,fx:1}],
  names:{ep:'Electric piano stabs',arp:'Bright arpeggio',perc:'Tambourine'},
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
   if(k===0){if(on('drone')){U('drone');drone(t,c.b,STEP*16)}if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1,{cut:2000,att:.35})}
@@ -103,7 +103,7 @@ const SCORES=[
  ch:[{b:38,pad:[57,62,65,69],ep:[62,65,69,72]},{b:43,pad:[55,59,62,65],ep:[59,62,65,69]},{b:36,pad:[55,59,64,67],ep:[59,64,67,72]},{b:41,pad:[57,60,64,65],ep:[60,64,69,72]}],
  mel:[[0,69,4],[4,74,4],[8,72,4],[12,69,4],[16,71,4],[20,74,4],[24,77,6],[30,76,2],[32,76,6],[38,74,2],[40,71,4],[44,67,4],[48,69,8],[56,72,4],[60,76,4],[64,77,6],[70,74,2],[72,69,4],[76,74,4],[80,79,6],[86,77,2],[88,74,4],[92,71,4],[96,72,4],[100,76,4],[104,79,6],[110,76,2],[112,77,8],[120,72,4],[124,69,4]],
  lead:'soft',
- rows:[{drone:.8,pad:.7,ep:.6},{drone:.8,pad:.9,ep:1,bass:.8,hats:.6,perc:.6},{drone:.8,pad:1,ep:1,bass:1,hats:1,perc:1,kick:1,snare:1,arp:.8},{drone:.8,pad:1,ep:.6,tick:1,tension:1},{drone:.8,pad:1,ep:1,bass:1,hats:1,perc:1,kick:1,snare:1,arp:.8,stab:1,lead:1,fx:1}],
+ rows:[{drone:.8,pad:.7,ep:.6},{drone:.8,pad:.9,ep:1,bass:.8,hats:.6,perc:.6},{drone:.8,pad:1,ep:1,bass:1,hats:1,perc:1,kick:1,snare:1,arp:.8},{drone:.8,pad:1,ep:.6,tick:1},{drone:.8,pad:1,ep:1,bass:1,hats:1,perc:1,kick:1,snare:1,arp:.8,stab:1,lead:1,fx:1}],
  names:{pad:'Strings',ep:'Rhodes',arp:'Clavinet licks',perc:'Congas + shaker',stab:'String stabs',snare:'Clap + soft snare'},
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
   if(k===0){if(on('drone')){U('drone');drone(t,c.b,STEP*16)}if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1,{cut:1500,att:.25})}
@@ -124,7 +124,7 @@ const SCORES=[
  ch:[{b:40,pad:[55,59,64,67],ep:[59,64,67,71],arp:[64,67,71,76]},{b:36,pad:[55,60,64,67],ep:[60,64,67,71],arp:[60,64,67,72]},{b:43,pad:[55,59,62,67],ep:[59,62,67,71],arp:[67,71,74,79]},{b:38,pad:[57,62,66,69],ep:[57,62,66,69],arp:[62,66,69,74]}],
  mel:[[0,71,8],[8,76,8],[16,72,8],[24,71,4],[28,67,4],[32,74,8],[40,79,8],[48,78,6],[54,76,2],[56,74,8],[64,71,8],[72,76,4],[76,79,4],[80,79,8],[88,76,8],[96,74,6],[102,71,2],[104,67,8],[112,78,8],[120,81,8]],
  lead:'glass',
- rows:[{drone:1,pad:.8,arp:.5},{drone:1,pad:1,arp:.8,bass:.8,hats:.5},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:.8},{drone:1,pad:1,arp:.5,tick:1,tension:1},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:.8,stab:1,perc:1,lead:1,fx:1}],
+ rows:[{drone:1,pad:.8,arp:.5},{drone:1,pad:1,arp:.8,bass:.8,hats:.5},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:.8},{drone:1,pad:1,arp:.5,tick:1},{drone:1,pad:1,arp:1,bass:1,kick:1,snare:1,hats:1,ep:.8,stab:1,perc:1,lead:1,fx:1}],
  names:{arp:'16th sequencer',bass:'Distorted bass',ep:'Dark bells',perc:'Toms + rim',stab:'Power-chord hits',snare:'Gated snare + clap'},
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
   if(k===0){if(on('drone')){U('drone');drone(t,c.b,STEP*16)}if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1.2,{cut:900,att:.8})}
@@ -145,7 +145,7 @@ const SCORES=[
  ch:[{b:45,pad:[57,60,64,67],ep:[60,64,67,71],arp:[64,67,71,76]},{b:41,pad:[57,60,64,65],ep:[60,64,69,72],arp:[60,64,69,72]},{b:36,pad:[55,59,64,67],ep:[59,64,67,72],arp:[60,64,67,71]},{b:43,pad:[55,59,62,64],ep:[59,62,67,69],arp:[62,67,71,74]}],
  mel:[[0,76,4],[4,76,2],[6,79,2],[8,76,4],[12,72,4],[16,77,4],[20,77,2],[22,76,2],[24,72,6],[30,69,2],[32,76,4],[36,79,4],[40,79,4],[44,76,4],[48,74,6],[54,71,2],[56,74,4],[60,67,4],[64,76,4],[68,76,2],[70,79,2],[72,81,6],[78,79,2],[80,77,4],[84,81,4],[88,77,4],[92,72,4],[96,76,4],[100,79,4],[104,84,8],[112,83,4],[116,79,4],[120,74,8]],
  lead:'soft',
- rows:[{drone:1,pad:.8,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.4,kick:.5,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:.8,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1,tension:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,lead:1,fx:1}],
+ rows:[{drone:1,pad:.8,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.4,kick:.5,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:.8,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,lead:1,fx:1}],
  names:{ep:'Rhodes',arp:'Murky 16th sequencer',perc:'Congas + shaker',stab:'Power-chord hits',snare:'Dark gated snare + clap'},
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
   if(k===0){if(on('drone')){U('drone');drone(t,c.b,STEP*16)}if(on('pad')){U('pad');padSaw(t,c.pad,STEP*16,1.1,{cut:1100,att:.5})}
@@ -166,7 +166,7 @@ const SCORES=[
  ch:[{b:45,pad:[57,60,64,67],ep:[60,64,67,71],arp:[64,67,71,76]},{b:41,pad:[57,60,64,65],ep:[60,64,69,72],arp:[60,64,69,72]},{b:36,pad:[55,59,64,67],ep:[59,64,67,72],arp:[60,64,67,71]},{b:43,pad:[55,59,62,64],ep:[59,62,67,69],arp:[62,67,71,74]}],
  mel:[[0,76,4],[4,76,2],[6,79,2],[8,76,4],[12,72,4],[16,77,4],[20,77,2],[22,76,2],[24,72,6],[30,69,2],[32,76,4],[36,79,4],[40,79,4],[44,76,4],[48,74,6],[54,71,2],[56,74,4],[60,67,4],[64,76,4],[68,76,2],[70,79,2],[72,81,6],[78,79,2],[80,77,4],[84,81,4],[88,77,4],[92,72,4],[96,76,4],[100,79,4],[104,84,8],[112,83,4],[116,79,4],[120,74,8]],
  lead:'soft',
- rows:[{drone:1,pad:.9,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.5,kick:.6,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1,tension:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,choir:1,glit:.7,lead:1,fx:1}],
+ rows:[{drone:1,pad:.9,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.5,kick:.6,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,choir:1,glit:.7,lead:1,fx:1}],
  names:{ep:'Phased Rhodes',pad:'Woozy phased pad',arp:'Murky 16th sequencer',bass:'Rubbery gliding bass',perc:'Congas + shaker + toms',stab:'Distorted chord stabs',choir:'Vowel choir',glit:'Glitter bells',snare:'Fat clap + snare',kick:'Squashed kick'},
  BP:[[0,0,2.5],[3,12,1],[5,7,1],[6,14,1.5],[8,0,2],[11,12,1],[12,7,1],[14,2,1.5]],
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
@@ -266,6 +266,7 @@ function stab(t,notes,dur,p,cut,drive){const f=lp(700,.8),g=ctx.createGain();f.f
 function choir(t,notes,dur,p){const g=ctx.createGain(),b1=ctx.createBiquadFilter(),b2=ctx.createBiquadFilter(),m=ctx.createGain();b1.type=b2.type='bandpass';b1.frequency.value=780;b2.frequency.value=1250;b1.Q.value=4;b2.Q.value=5;   // two vowel formants (an "ah") on a saw chord: Justice's church-organ/choir stabs
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.35);g.gain.setValueAtTime(p,t+dur-.5);g.gain.linearRampToValueAtTime(0,t+dur);m.connect(b1);m.connect(b2);b1.connect(g);b2.connect(g);g.connect(out());g.connect(verb);
   for(const n of notes)for(const det of [-10,10]){const o=osc('sawtooth',mtof(n),t,dur+.05,det);wow(o);o.connect(m)}}
+function clockTick(t,tik){noise(t,.022,'bandpass',tik?4600:2500,tik?.07:.06);const o=osc('sine',tik?2300:1300,t,.04),g=ctx.createGain();env(g,t,.001,tik?.035:.03,.03,.0004);o.connect(g);g.connect(out())}   // a dry wooden clock: tik (high) on the beat, tock (lower) on the off-beat, every eighth
 function riser(t,dur){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='highpass';f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(6500,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.05);s.connect(f);f.connect(g);g.connect(out());s.start(t);s.stop(t+dur+.1)}
 function leadNote(kind,t,n,dur,p){const f=mtof(n),g=ctx.createGain();
@@ -297,8 +298,7 @@ function sched(limit){const lim=limit!=null?limit:ctx.currentTime+.35;
     if(step%16===0)barStart(next);
     const t=next+((step&1)?S.swing*STEP:0),U=n=>{dest=lbus[n];hits[n]=t};
     S.play(step,t,U,on);themeStep(step,t,U);
-    if(on('tick')&&(step&1)===0){const k=step&15;U('tick');noise(t,.018,'bandpass',k%4===0?4200:3300,k%4===0?.05:.032)}
-    if(on('tension')&&(step&3)===0){U('tension');bassSaw(t,S.tn,STEP*3,.2,{cut:330})}
+    if(on('tick')&&(step&1)===0){const tik=(step&3)===0;U('tick');clockTick(t,tik)}
     dest=null;next+=STEP;step++}}
 
 /* ------------------------------ ui ------------------------------ */
