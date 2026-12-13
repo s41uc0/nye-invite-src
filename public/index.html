@@ -990,21 +990,26 @@ async function init(){
     const long=text.length>2;                                              // the year: thinner strokes and some air between the digits, or a coarse lattice turns it into a blob
     let size=260;x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';const m=x.measureText(text).width;if(m>w*.92)size*=w*.92/m;
     x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineJoin='round';
-    x.fillText(text,w/2,h/2);x.globalCompositeOperation='destination-out';x.lineWidth=size*(long?.08:.06);x.strokeText(text,w/2,h/2);   // eroded: thin strokes need far fewer drones
+    x.fillText(text,w/2,h/2);
     const d=x.getImageData(0,0,w,h).data;let x0=w,x1=0,y0=h,y1=0;
     for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>128){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
-    c={d,w,h,x0,x1,y0,y1,mx:(x0+x1)/2,my:(y0+y1)/2};DR.cache.set(text,c);return c}
+    c={d,w,h,x0,x1,y0,y1,mx:(x0+x1)/2,my:(y0+y1)/2,size,fam,long};DR.cache.set(text,c);return c}
+  function outline(text,c,p,sc){const key='m:'+text+'@'+p,hit=DR.cache.get(key);if(hit)return hit;                  // the digit as a line drawing: one cell wide, so rows of drones form straight lines
+    const o=document.createElement('canvas');o.width=c.w;o.height=c.h;const x=o.getContext('2d');x.font=`${c.size}px ${c.fam}`;if(c.long&&'letterSpacing' in x)x.letterSpacing=(c.size*.09)+'px';
+    x.textAlign='center';x.textBaseline='middle';x.strokeStyle=x.fillStyle='#fff';x.lineJoin='miter';x.miterLimit=4;x.lineWidth=2*p/sc*.9;x.strokeText(text,c.w/2,c.h/2);
+    x.globalCompositeOperation='destination-out';x.fillText(text,c.w/2,c.h/2);const d=x.getImageData(0,0,c.w,c.h).data;DR.cache.set(key,d);return d}
   const ckey=q=>q[0]+','+q[1]+','+q[2];
   function cellsAt(text,p){const key='c:'+text+'@'+p,hit=DR.cache.get(key);if(hit)return hit;       // lattice cells (i,j,pitch) lit by a text
     const c=sample(text),sc=Math.min(W*.8/Math.max(1,c.x1-c.x0),H*.46/Math.max(1,c.y1-c.y0)),out=[],ri=Math.ceil((c.x1-c.x0)*sc/2/p)+1,rj=Math.ceil((c.y1-c.y0)*sc/2/p)+1;
+    const md=outline(text,c,p,sc);
     for(let j=-rj;j<=rj;j++)for(let i=-ri;i<=ri;i++){const px=Math.round(c.mx+i*p/sc),py=Math.round(c.my+j*p/sc);
-      if(px>=0&&py>=0&&px<c.w&&py<c.h&&c.d[(py*c.w+px)*4+3]>128)out.push([i,j,p])}
+      if(px>=0&&py>=0&&px<c.w&&py<c.h&&md[(py*c.w+px)*4+3]>110)out.push([i,j,p])}
     DR.cache.set(key,out);return out}
   function cells(text){if(text.length<=2)return cellsAt(text,DR.p);let p=DR.p,o;for(let t=0;t<40;t++){o=cellsAt(text,p);if(o.length<=DR.n)break;p+=2}return o}   // the year may use a wider lattice, the numbers share one
   function ringCells(){const rr=Math.min(W,H)*.2,m=Math.ceil(rr/DR.p)+1,out=[];
     for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(Math.abs(Math.hypot(i*DR.p,j*DR.p)-rr)<DR.p*.55)out.push([i,j,DR.p]);return out}
-  function plan(){const base=Math.max(10,Math.min(24,Math.round(Math.min(W,H)/38))),cap=Q>=2?150:110,seq=['10','9','8','7','6','5','4','3','2','1'];   // the fleet has to hold the digit on show plus the extra cells of the next one
-    for(let p=base;p<base+14;p++){DR.p=p;const sets=[ringCells()].concat(seq.map(t=>cellsAt(t,p)));let mx=0;
+  function plan(){const base=Math.max(8,Math.min(16,Math.round(Math.min(W,H)/52))),cap=Q>=2?280:190,seq=['10','9','8','7','6','5','4','3','2','1'];   // the fleet has to hold the digit on show plus the extra cells of the next one
+    for(let p=base;p<base+16;p++){DR.p=p;const sets=[ringCells()].concat(seq.map(t=>cellsAt(t,p)));let mx=0;
       for(let i=0;i+1<sets.length;i++){const a=new Set(sets[i].map(ckey));mx=Math.max(mx,a.size+sets[i+1].filter(q=>!a.has(ckey(q))).length)}
       if(mx<=cap){DR.n=mx+4;return}}
     DR.n=cap}
