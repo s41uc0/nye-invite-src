@@ -1052,7 +1052,7 @@ async function init(){
   function drone(t,n,dur){const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=240;   // a low held note under everything
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.6);g.gain.setValueAtTime(.2,t+dur-.3);g.gain.linearRampToValueAtTime(0,t+dur+.8);f.connect(g);g.connect(out.in);
     for(const [ty,x,det] of [['sine',1,0],['triangle',1,6],['sine',2,-4]]){const o=osc(ty,mtof(n)*x,t,dur+.9,det),og=ctx.createGain();og.gain.value=x===2?.35:1;o.connect(og);og.connect(f)}}
-  function dee(t,p){const o=osc('sine',330,t,.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(235,t+.06);env(g,t,.002,p,.07,.0003);o.connect(g);g.connect(out.in);noise(t,.025,'bandpass',2600,p*.35)}   // the little "dee": a soft high tick
+  function tom(t,fr,p){const o=osc('sine',fr*1.6,t,.4),g=ctx.createGain();o.frequency.setValueAtTime(fr*1.6,t);o.frequency.exponentialRampToValueAtTime(fr,t+.09);env(g,t,.003,p,.24,.0005);o.connect(g);g.connect(out.in);g.connect(verb);noise(t,.05,'bandpass',1800,p*.3)}   // a tuned tom: a quick pitch drop and a short stick noise
   function epiano(t,n,dur,p){const f=mtof(n),car=osc('sine',f,t,dur+.1),mod=osc('sine',f,t,dur+.1),mg=ctx.createGain(),g=ctx.createGain();
     mg.gain.setValueAtTime(f*2.6,t);mg.gain.exponentialRampToValueAtTime(f*.3,t+.4);mod.connect(mg);mg.connect(car.frequency);   // the fm "index" decays: bright tine first, then mellow
     env(g,t,.003,p,dur,.0005);car.connect(g);g.connect(out.in);g.connect(verb)}
@@ -1102,11 +1102,13 @@ async function init(){
       if(isOn('pad')){L('pad');pad(t,c.pad,STEP*32,1)}
       if(isOn('big')){L('big');pad(t,c.pad.map(x=>x+12),STEP*32,1.7)}                       // an octave up and stronger: the swell
     }
-    if(isOn('drumline')){L('drumline');                                                  // "DUM-dee-DUM dee-DUM-tss": kick, tick, kick, tick, kick, hat swish
-      if(k===0)kick(t,.22);else if(k===6||k===12)kick(t,.17);
-      if(k===3||k===10)dee(t,.075);
-      if(k===14)noise(t,.22,'highpass',6500,.045)}
-    if(isOn('keys')&&k===0){L('keys');for(const x of [1,2,3])epiano(t,c.pad[x],STEP*6,.016)}
+    if(isOn('drumline')){L('drumline');                                                  // the drums start together with the electric piano chime, and the chime comes every bar
+      if(bar%2===1){if(k===0)kick(t,.24)}                                                // 2nd chime: just a kick, then nothing until the next chime
+      else{const lo=mtof(c.b+12),hi=mtof(c.b+19);                                        // 1st chime: DUM-dee DUM-dee DUM-tss (toms tuned to the chord: root and fifth, then a hat)
+        if(k===0||k===4||k===8)tom(t,lo,k===8?.22:.19);                                  // DUM (the first one lands on the chime)
+        if(k===2||k===6)tom(t,hi,.13);                                                   // dee
+        if(k===10)noise(t,.18,'highpass',6500,.05)}}                                     // tss
+    if(isOn('keys')&&k===0){L('keys');for(const x of [1,2,3])epiano(t,c.pad[x],STEP*6,.02)}
     if(isOn('pulse')&&(k%2===0||k===7)){L('pulse');bass(t,c.b+(k===7?12:0))}
     if(isOn('bells')){const dense=lvl>=4,at=dense?k%2===0:(k===0||k===6||k===12);
       if(at){L('bells');pluck(t,c.pad[BP[(dense?k/2+bar:k/6+bar)%8]%5]+24,{type:'sine',cut:3800,gain:dense?.03:.04})}}
