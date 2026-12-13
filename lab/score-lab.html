@@ -53,7 +53,7 @@ textarea#exp{width:100%;min-height:9rem;background:#0f0922;color:#d9ccf5;border:
 .btns button.hot{background:var(--pk);border-color:var(--pk);color:#14061f;font-weight:700}
 </style></head><body><main>
 <h1>Score lab</h1>
-<p class="sub">Six directions for the invite's soundtrack (D is A, darker, with ideas from B and C; E adds the Justice and Tame Impala moves; F is built from an analysis of the GTA VI tracks). Each one is a full five-page build: the same music grows from the invite page to the finale. Pick one, press play, and walk through the pages (or let the journey do it).</p>
+<p class="sub">Seven directions for the invite's soundtrack (D is A, darker, with ideas from B and C; E adds the Justice and Tame Impala moves; F is built from an analysis of the GTA VI tracks; G is F with an upbeat hook). Each one is a full five-page build: the same music grows from the invite page to the finale. Pick one, press play, and walk through the pages (or let the journey do it).</p>
 
 <div class="cards" id="cards"></div>
 
@@ -80,7 +80,7 @@ textarea#exp{width:100%;min-height:9rem;background:#0f0922;color:#d9ccf5;border:
   </div>
 </div>
 
-<p class="help">Keys: <kbd>space</kbd> play/stop · <kbd>1</kbd>–<kbd>5</kbd> pages · <kbd>A</kbd>–<kbd>F</kbd> scores. Page changes land on the next bar line, like the real page. The lead theme enters on the next chord loop on the finale.<br>
+<p class="help">Keys: <kbd>space</kbd> play/stop · <kbd>1</kbd>–<kbd>5</kbd> pages · <kbd>A</kbd>–<kbd>G</kbd> scores. Page changes land on the next bar line, like the real page. The lead theme enters on the next chord loop on the finale.<br>
 <b>Tell me</b> things like "A page 3 is too busy", "B bass yes, hats no", "C finale but with A's chords". Anything works.</p>
 </main>
 <script>
@@ -235,6 +235,19 @@ SCORES.push(Object.assign({},SCORES[4],{id:'F',name:'Vice Sessions',bpm:120,duck
   if(on('chops')&&[0,3,6,8,11,14].includes(k)){U('chops');chops(t,c.ep,k===0||k===8?.008:.006)}
   if(on('brass')&&(k===14||(k===6&&bar%2===1))){U('brass');brass(t,c.pad.map(n=>n+12),STEP*1.7,.006)}}}));
 
+
+/* G: a fork of F with an upbeat riff-hook and a punchy 80s lead (F stays as it is) */
+SCORES.push(Object.assign({},SCORES[5],{id:'G',name:'Vice Sessions: Upbeat',TH:null,lead:'punch',
+ blurb:'F with a brighter, more upbeat hook. A syncopated, anthemic riff of short punchy notes: it climbs in the first four bars, lifts an octave in the second four, and lands back home. Played by a snappy detuned-saw lead instead of the vowel voice. Think 80s action and synth-pop hooks.',
+ listen:'the climbing hook in bars 1 to 4, the lift in bars 5 to 8, how the short punchy notes sit on top of the groove',
+ mel:[[0,70,2],[2,70,2],[4,74,2],[6,77,2],[8,77,4],[12,79,2],[14,77,2],
+  [16,74,2],[18,74,2],[20,77,2],[22,79,2],[24,79,4],[28,82,2],[30,79,2],
+  [32,75,2],[34,75,2],[36,79,2],[38,82,2],[40,82,4],[44,84,2],[46,82,2],
+  [48,79,2],[50,77,2],[52,77,4],[56,74,2],[58,72,2],[60,70,4],
+  [64,82,2],[66,82,2],[68,81,2],[70,79,2],[72,77,4],[76,79,2],[78,81,2],
+  [80,82,2],[82,82,2],[84,79,2],[86,77,2],[88,74,4],[92,77,2],[94,79,2],
+  [96,84,2],[98,84,2],[100,82,2],[102,79,2],[104,79,4],[108,82,2],[110,79,2],
+  [112,77,2],[114,79,2],[116,81,4],[120,82,6]]}));
 SCORES.forEach(s=>{s.rows=JSON.parse(JSON.stringify(s.rows))});                 // each score owns its rows (F started as a copy of E)
 const ORIG=SCORES.map(s=>JSON.parse(JSON.stringify(s.rows)));
 const SUPPORT=SCORES.map((s,i)=>{const u=new Set(['tick']);ORIG[i].forEach(r=>Object.keys(r).forEach(k=>u.add(k)));return LAYERS.filter(n=>u.has(n))});
@@ -341,6 +354,11 @@ function leadNote(kind,t,n,dur,p){const f=mtof(n),g=ctx.createGain();
     o1.connect(flt);o2.connect(g2);g2.connect(flt);o3.connect(g3);g3.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.02);g.gain.exponentialRampToValueAtTime(p*.62,t+.4);g.gain.setValueAtTime(p*.6,t+Math.max(.41,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
   else if(kind==='soft'){const flt=lp(S.lcut||3200,.4),o1=osc('triangle',f,t,dur+.3),o2=osc('sine',f,t,dur+.3,3),lfo=osc('sine',5.2,t,dur+.3),lg=ctx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(14,t+Math.min(.5,dur*.6));lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
     o1.connect(flt);o2.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*1.1,t+.04);g.gain.setValueAtTime(p*.9,t+Math.max(.05,dur-.12));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
+  else if(kind==='punch'){                                  // an upbeat 80s analog-style lead: three detuned saws and a square an octave down, a filter that snaps shut, short and punchy, no vibrato and no slide
+    const flt=lp(1400,2);flt.frequency.setValueAtTime(5200,t);flt.frequency.exponentialRampToValueAtTime(1300,t+.2);
+    for(const det of [-9,0,9]){const o=osc('sawtooth',f,t,dur+.2,det);o.connect(flt)}
+    const sq=osc('square',f/2,t,dur+.2),sg=ctx.createGain();sg.gain.value=.5;sq.connect(sg);sg.connect(flt);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*.6,t+.006);g.gain.exponentialRampToValueAtTime(p*.32,t+.22);g.gain.setValueAtTime(p*.3,t+Math.max(.23,dur-.05));g.gain.linearRampToValueAtTime(0,t+dur+.06);flt.connect(g)}
   else if(kind==='voice'){                                  // a vowel-like lead: two saws through "ah" -> "oh" formant filters with a little breath, a slide in from the last note and a late, slow vibrato
     const o1=osc('sawtooth',f,t,dur+.3,-5),o2=osc('sawtooth',f,t,dur+.3,5),src=ctx.createGain(),post=lp(2200,.2);
     if(lastLF&&t-lastLE<STEP*2){for(const o of [o1,o2]){o.frequency.setValueAtTime(lastLF,t);o.frequency.exponentialRampToValueAtTime(f,t+.06)}}
@@ -432,7 +450,7 @@ $('tp').oninput=e=>{tempoAdj=+e.target.value;$('tpv').textContent=(tempoAdj>0?'+
 $('tn').oninput=e=>{toneAdj=+e.target.value;$('tnv').textContent=(toneAdj>0?'+':'')+toneAdj+' dB';$('exp').value=exportText();if(ctx&&toneF)toneF.gain.value=(S.tone||0)+toneAdj};
 $('vol').oninput=e=>{vol=e.target.value/100;if(ctx&&playing)master.gain.setTargetAtTime(vol*.7,ctx.currentTime,.05)};
 addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
-  if(k===' '){e.preventDefault();playing?stop():start()}else if('12345'.includes(k)&&k)pickPage(+k-1);else if('abcdef'.includes(k))pickScore('abcdef'.indexOf(k))});
+  if(k===' '){e.preventDefault();playing?stop():start()}else if('12345'.includes(k)&&k)pickPage(+k-1);else if('abcdefg'.includes(k))pickScore('abcdefg'.indexOf(k))});
 document.addEventListener('visibilitychange',()=>{if(ctx&&playing)master.gain.setTargetAtTime(document.hidden?0:vol*.7,ctx.currentTime,.2)});
 refresh();requestAnimationFrame(frame);
 
