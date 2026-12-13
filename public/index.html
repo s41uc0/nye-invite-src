@@ -1005,10 +1005,10 @@ async function init(){
   // ONE score, built in layers: A minor, 88 bpm, Am | F | C | E (two bars each). The page only says which layers are on, so the music grows as people move through the form.
   const BPM=88,CH=[{b:45,pad:[57,60,64,67,69]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,60,64,67,72]},{b:40,pad:[52,56,59,62,64]}];
   const MEL=[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],BP=[4,2,3,1,4,3,2,0];
-  const LAYERS=['drone','keys','pad','pulse','bells','drums','sub','tick','tension','brass','claps','lead','big'];
+  const LAYERS=['drone','keys','pad','drumline','pulse','bells','drums','sub','tick','tension','brass','claps','lead','big'];
   const LEVELS=[                                                                    // one row per page: invite, preferences, specify, pay, done
-    {drone:1,keys:1,pad:.8},                                                       // loading-screen drone and one soft chord a bar
-    {drone:1,keys:1,pad:1,pulse:1,bells:1},                                        // + a pulsing bass and sparse bells
+    {drone:1,keys:1,pad:.8,drumline:.8},                                           // loading-screen drone, one soft chord a bar and a little drum line
+    {drone:1,keys:1,pad:1,drumline:1,pulse:1,bells:1},                             // + a pulsing bass and sparse bells (the drum line carries on)
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7},                         // + soft drums and a sliding 808
     {drone:1,keys:1,pad:1,pulse:1,bells:.5,tick:1,tension:1},                      // pay: the drums drop out, a clock ticks and an unresolved E pulses
     {drone:1,keys:1,pad:1,pulse:1,bells:1,drums:1,sub:.7,brass:1,claps:1,lead:1,big:1}];   // done: everything, with brass, claps, a lead and a slow swell
@@ -1052,6 +1052,7 @@ async function init(){
   function drone(t,n,dur){const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=240;   // a low held note under everything
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.6);g.gain.setValueAtTime(.2,t+dur-.3);g.gain.linearRampToValueAtTime(0,t+dur+.8);f.connect(g);g.connect(out.in);
     for(const [ty,x,det] of [['sine',1,0],['triangle',1,6],['sine',2,-4]]){const o=osc(ty,mtof(n)*x,t,dur+.9,det),og=ctx.createGain();og.gain.value=x===2?.35:1;o.connect(og);og.connect(f)}}
+  function dee(t,p){const o=osc('sine',330,t,.1),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(235,t+.06);env(g,t,.002,p,.07,.0003);o.connect(g);g.connect(out.in);noise(t,.025,'bandpass',2600,p*.35)}   // the little "dee": a soft high tick
   function epiano(t,n,dur,p){const f=mtof(n),car=osc('sine',f,t,dur+.1),mod=osc('sine',f,t,dur+.1),mg=ctx.createGain(),g=ctx.createGain();
     mg.gain.setValueAtTime(f*2.6,t);mg.gain.exponentialRampToValueAtTime(f*.3,t+.4);mod.connect(mg);mg.connect(car.frequency);   // the fm "index" decays: bright tine first, then mellow
     env(g,t,.003,p,dur,.0005);car.connect(g);g.connect(out.in);g.connect(verb)}
@@ -1101,6 +1102,10 @@ async function init(){
       if(isOn('pad')){L('pad');pad(t,c.pad,STEP*32,1)}
       if(isOn('big')){L('big');pad(t,c.pad.map(x=>x+12),STEP*32,1.7)}                       // an octave up and stronger: the swell
     }
+    if(isOn('drumline')){L('drumline');                                                  // "DUM-dee-DUM dee-DUM-tss": kick, tick, kick, tick, kick, hat swish
+      if(k===0)kick(t,.22);else if(k===6||k===12)kick(t,.17);
+      if(k===3||k===10)dee(t,.075);
+      if(k===14)noise(t,.22,'highpass',6500,.045)}
     if(isOn('keys')&&k===0){L('keys');for(const x of [1,2,3])epiano(t,c.pad[x],STEP*6,.016)}
     if(isOn('pulse')&&(k%2===0||k===7)){L('pulse');bass(t,c.b+(k===7?12:0))}
     if(isOn('bells')){const dense=lvl>=4,at=dense?k%2===0:(k===0||k===6||k===12);
