@@ -64,7 +64,8 @@ jobs:
 
       - name: Version from the app config
         id: v
-        run: echo "version=$(sed -n 's/^version: "\(.*\)"/\1/p' home-assistant/config.yaml)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(sed -n 's/^version: "\(.*\)"/\1/p' home-assistant/config.yaml)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
 
