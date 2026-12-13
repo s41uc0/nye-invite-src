@@ -53,6 +53,9 @@
   .cd-num.pl{animation:pop 1s cubic-bezier(.16,.84,.3,1) both}
   @keyframes pop{0%{transform:scale(1.7);opacity:0;filter:blur(16px)}16%{transform:scale(1);opacity:1;filter:blur(0)}80%{transform:scale(.94);opacity:1}100%{transform:scale(.8);opacity:0;filter:blur(8px)}}
   .cd-ring{position:absolute;left:50%;top:50%;width:min(60vw,60vh);aspect-ratio:1;margin:calc(min(60vw,60vh)/-2) 0 0 calc(min(60vw,60vh)/-2);border-radius:50%;border:2px solid rgba(255,255,255,.55);opacity:0}
+  body.dr .cd-num,body.dr .cd-ring{visibility:hidden} body.dr .cd-sub{display:none}                                  /* drones draw the digits and the year; the message sits lower */
+  body.dr #cd{justify-content:flex-end;padding-bottom:clamp(6rem,24vh,16rem)}
+  body.dr .cd-msg{font-size:clamp(2rem,6vw,5rem)}
   .cd-ring.pl{animation:ring 1s ease-out}
   @keyframes ring{0%{transform:scale(.3);opacity:.7}100%{transform:scale(1.5);opacity:0}}
   .cd-msg,.cd-sub{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em;font-family:var(--font-display);font-weight:400;letter-spacing:.01em;text-transform:uppercase}
@@ -969,6 +972,55 @@ async function init(){
     for(let i=0;i<5;i++)star(x,Y0,-Math.PI/2+R(-.5,.5),R(70,140),GOLD,{life:R(.15,.4),dr:2.5,g:140,r:.8,al:.4});
     puff(x,Y0,GOLD,.012,1)}
   function giant(kind){launch({x:W*R(.3,.7),vx:0,h:Y0*R(.66,.8),kind:kind||pick(['titan','supernova','niagara'])})}
+  // ---- drones: a simulated light-show swarm. It launches from the skyline, assembles, forms each countdown digit, and spells the new year at midnight ----
+  const DR={list:[],k:3,c:3.4,vmax:230,t:0,out:0,rain:false,col:[255,236,200],tcol:[255,236,200],src:null,cache:new Map(),spr:new Map()};
+  fetch('lights.json').then(r=>r.json()).then(j=>{DR.src=j}).catch(()=>{});
+  function hsl(h,sa,l){sa/=100;l/=100;const a=sa*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return [f(0),f(8),f(4)]}
+  function sprite(c){const key=(c[0]>>5)+','+(c[1]>>5)+','+(c[2]>>5);let e=DR.spr.get(key);if(e)return e;
+    e=document.createElement('canvas');e.width=e.height=16;const x=e.getContext('2d'),g=x.createRadialGradient(8,8,0,8,8,8);
+    g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},.9)`);g.addColorStop(.35,`rgba(${c[0]},${c[1]},${c[2]},.3)`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
+    x.fillStyle=g;x.fillRect(0,0,16,16);DR.spr.set(key,e);return e}
+  function sample(text){let c=DR.cache.get(text);if(c)return c;                       // the text drawn once to an offscreen canvas: its lit pixels become the formation
+    const w=480,h=300,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),fam=getComputedStyle(document.getElementById('cdnum')||document.body).fontFamily;
+    let size=260;x.font=`${size}px ${fam}`;const m=x.measureText(text).width;if(m>w*.92)size*=w*.92/m;
+    x.font=`${size}px ${fam}`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineWidth=size*.05;x.lineJoin='round';x.fillText(text,w/2,h/2);x.strokeText(text,w/2,h/2);
+    const d=x.getImageData(0,0,w,h).data,all=[];let x0=w,x1=0,y0=h,y1=0;
+    for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>128){all.push([i,j]);if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+    c={all,x0,x1,y0,y1};DR.cache.set(text,c);return c}
+  function place(text,n){const c=sample(text),area=c.all.length*4,r=Math.sqrt(area/n)*.82,cell=r/1.5,grid=new Map(),out=[];     // evenly spread points (dart throwing): drones keep their distance
+    if(!c.all.length)return [];
+    const order=c.all.slice().sort(()=>Math.random()-.5);
+    for(const q of order){if(out.length>=n)break;const cx=q[0]/cell|0,cy=q[1]/cell|0;let ok=true;
+      for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2;b++){const o=grid.get((cx+a)+','+(cy+b));if(o&&(o[0]-q[0])**2+(o[1]-q[1])**2<r*r){ok=false;break}}
+      if(ok){out.push(q);grid.set(cx+','+cy,q)}}
+    while(out.length<n)out.push(order[out.length%order.length]);
+    const sc=Math.min(W*.8/Math.max(1,c.x1-c.x0),H*.46/Math.max(1,c.y1-c.y0)),mx=(c.x0+c.x1)/2,my=(c.y0+c.y1)/2;
+    return out.map(q=>[W/2+(q[0]-mx)*sc,H*.34+(q[1]-my)*sc])}
+  function assign(tg){const key=a=>a[0]+a[1]*.25,L=DR.list.slice().sort((a,b)=>key([a.x,a.y])-key([b.x,b.y])),T=tg.slice().sort((a,b)=>key(a)-key(b));
+    L.forEach((d,i)=>{const q=T[i%T.length];d.tx=q[0];d.ty=q[1]})}
+  function spawn(){const S=DR.src,r=document.getElementById('lights').getBoundingClientRect();
+    if(S&&S.win&&S.win.length){const sc=Math.max(r.width/S.w,r.height/S.h),ox=(r.width-S.w*sc)/2,oy=r.height-S.h*sc,w=S.win[Math.random()*S.win.length|0];
+      return [r.left+ox+(w[0]+1.5)*sc,r.top+oy+(w[1]+2)*sc]}
+    return [W*R(.02,.98),H-R(10,60)]}
+  function dLaunch(sec){if(Q<1)return false;const n=Q>=2?320:220,spread=Math.max(0,Math.min(8,(sec-11)*.55));
+    DR.list=[];DR.t=0;DR.out=0;DR.rain=false;DR.col=[255,236,200];DR.tcol=[255,236,200];DR.k=3.2;DR.c=3.4;DR.vmax=230;
+    for(let i=0;i<n;i++){const p=spawn();DR.list.push({x:p[0],y:p[1],vx:0,vy:-40,tx:p[0],ty:p[1],delay:R(0,spread),ph:R(0,6.28),a:0,hue:R(0,360)})}
+    const cr=Math.min(W,H)*.2,ring=[];for(let i=0;i<n;i++){const a=Math.PI*2*i/n;ring.push([W/2+Math.cos(a)*cr,H*.34+Math.sin(a)*cr])}
+    assign(ring);return true}
+  function dForm(text,hue){if(!DR.list.length)return;DR.rain=false;DR.k=16;DR.c=7.4;DR.vmax=900;DR.tcol=hue==null?[255,200,90]:hsl(hue,92,68);assign(place(text,DR.list.length))}
+  function dBurst(year){if(!DR.list.length)return;DR.rain=true;DR.k=9;DR.c=3.2;DR.vmax=1100;const cx=W/2,cy=H*.34,Rr=Math.min(W,H)*.36;
+    for(const d of DR.list){const a=R(0,6.28),r=Rr*Math.sqrt(R(.1,1)),v=R(300,700);d.tx=cx+Math.cos(a)*r;d.ty=cy+Math.sin(a)*r;d.vx=Math.cos(a)*v;d.vy=Math.sin(a)*v}
+    setTimeout(()=>{DR.k=7;DR.c=5.2;dForm(year);DR.k=7;DR.c=5.2},2300);setTimeout(()=>{if(DR.list.length)DR.out=DR.t||.001},65000)}
+  function dFrame(dt){if(!DR.list.length)return;DR.t+=dt;
+    for(let i=0;i<3;i++)DR.col[i]+=(DR.tcol[i]-DR.col[i])*Math.min(1,dt*6);
+    const g=DR.out?Math.max(0,1-(DR.t-DR.out)/2):1;if(DR.out&&g<=0){DR.list=[];document.body.classList.remove('dr');return}
+    for(const d of DR.list){if(DR.t<d.delay)continue;
+      d.vx+=((d.tx-d.x)*DR.k-d.vx*DR.c)*dt;d.vy+=((d.ty-d.y)*DR.k-d.vy*DR.c)*dt;
+      const sp=Math.hypot(d.vx,d.vy);if(sp>DR.vmax){d.vx*=DR.vmax/sp;d.vy*=DR.vmax/sp}
+      d.x+=d.vx*dt;d.y+=d.vy*dt;d.a=Math.min(1,d.a+dt*2.5);
+      const c=DR.rain?hsl((d.hue+DR.t*260)%360,95,64):DR.col;
+      ctx.globalAlpha=d.a*g*.5*(.86+.14*Math.sin(DR.t*6+d.ph));ctx.drawImage(sprite(c),d.x-8,d.y-8);ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.6);ctx.fillStyle='rgb(255,250,235)';ctx.fillRect(d.x-1,d.y-1,2,2)}
+    ctx.globalAlpha=1}
   const bat=new Map();let lastTs=0;
   function frame(ts){
     requestAnimationFrame(frame);
@@ -1012,6 +1064,7 @@ async function init(){
         b.path.moveTo(p.px,p.py);b.path.lineTo(p.x+.01,p.y)}
       if(p.trail&&Math.random()<p.trail*dt*30)star(p.x,p.y,R(0,6.28),R(0,12),GOLD,{life:R(.35,.8),dr:2.2,g:40,r:.9})}
     for(const b of bat.values()){ctx.strokeStyle=b.col;ctx.lineWidth=b.w;ctx.stroke(b.path)}bat.clear();
+    dFrame(dt);
     parts=parts.filter(p=>!p.dead);
     if(aC&&Q>=2){const lit=parts.length||flashes.length;aC.clearRect(0,0,bA.width,bA.height);bC.clearRect(0,0,bB.width,bB.height);
       if(lit){aC.drawImage(cv,0,0,bA.width,bA.height);bC.drawImage(cv,0,0,bB.width,bB.height);bC.globalAlpha=1}}
@@ -1036,6 +1089,7 @@ async function init(){
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
       for(let c=0;c<(big?5:2);c++){const x=W*R(.1,.9);for(let k=0;k<7;k++)setTimeout(()=>launch({x:x+R(-30,30),vx:R(-40,40),h:Y0*R(.35,.75),kind:pick(['peony','chrysanthemum'])}),R(0,span*.5)+k*110)} // cake volleys
       for(let i=0;i<(big?14:5);i++)setTimeout(()=>burst(W*R(.05,.95),Y0*R(.08,.6)),R(0,span*.8))}};
+  window.__fx.drones={ok:()=>Q>=1,launch:dLaunch,form:dForm,burst:dBurst,release(){if(DR.list.length)DR.out=DR.t||.001},count:()=>DR.list.length};
   setQ(Q);requestAnimationFrame(frame);
 })();
 
@@ -1229,7 +1283,7 @@ async function init(){
   const $=id=>document.getElementById(id),R=(a,b)=>a+Math.random()*(b-a);
   const cd=$('cd'),num=$('cdnum'),msg=$('cdmsg'),sub=$('cdsub'),clock=$('clock'),ring=cd.querySelector('.cd-ring');
   let offset=0,target=null,jit=[],skew=0,tvSkew=0,st={},shown=null,digits=[];   // offset: the konami code just moves the device clock
-  const nowMs=()=>Date.now()+offset, fx=()=>window.__fx||{setRate(){},finale(){},volley(){}};
+  const LEAD=25,dr=()=>window.__fx&&window.__fx.drones,nowMs=()=>Date.now()+offset, fx=()=>window.__fx||{setRate(){},finale(){},volley(){}};
   function realTarget(){const d=new Date(nowMs()),y=d.getFullYear();
     if(d.getMonth()===11&&d.getDate()===31)return new Date(y+1,0,1).getTime();   // the whole of 31 Dec (local time) counts down
     if(d.getMonth()===0&&d.getDate()===1)return new Date(y,0,1).getTime();        // 1 Jan: the celebration stays, no form
@@ -1247,13 +1301,16 @@ async function init(){
   function split(el,text){el.textContent='';let i=0;
     for(const word of String(text).split(' ')){const w=document.createElement('span');w.className='w';
       for(const ch of word){const l=document.createElement('span');l.className='l';l.textContent=ch;l.style.setProperty('--i',i++);w.appendChild(l)}el.appendChild(w)}}
-  function showNum(n){num.textContent=n;num.style.setProperty('--c',`hsl(${(280+(10-n)*12)%360} 95% 64%)`);restart(num,'pl');restart(ring,'pl');msg.textContent='';sub.textContent='';document.body.classList.add('cdon')}
+  function showNum(n){const D=dr();if(D&&D.ok()){if(!st.dr)st.dr=D.launch(0);if(st.dr){D.form(String(n),(280+(10-n)*12)%360);document.body.classList.add('dr')}}
+    num.textContent=n;num.style.setProperty('--c',`hsl(${(280+(10-n)*12)%360} 95% 64%)`);restart(num,'pl');restart(ring,'pl');msg.textContent='';sub.textContent='';document.body.classList.add('cdon')}
   function celebrate(year){num.textContent='';num.classList.remove('pl');split(msg,t('cdMsg'));split(sub,year);document.body.classList.add('cdon')}
   function tick(){
     const now=nowMs();
     if(target===null){const r=realTarget();if(r)start(r);else return}
     const left=target-now,s=left/1000,year=String(new Date(target).getFullYear()+(new Date(target).getMonth()===11?1:0));
-    if(s>10.5){document.body.classList.remove('cdon');
+    if(s>10.5&&s<=LEAD&&!st.dr&&dr()&&dr().ok())st.dr=dr().launch(s);                     // the swarm launches from the skyline and assembles before the countdown
+    if(s>10.5&&st.dr){clock.hidden=true;document.body.classList.add('cdon','dr');fx().setRate(.4);return}
+    if(s>10.5){document.body.classList.remove('cdon','dr');
       if(s<=86400)setClock(left);
       fx().setRate(s<=120?1+1.2*(1-s/120):1);return}
     clock.hidden=true;
@@ -1261,11 +1318,11 @@ async function init(){
       let cur=null;for(let n=10;n>=1;n--)if(now>=target-n*1000+jit[n])cur=n;if(cur===null)cur=10;
       if(cur!==shown){shown=cur;showNum(cur);fx().volley(cur)}return}     // n shells launch as the number n appears
     if(!st.zero){st.zero=true;st.late=now-target>60000;                      // opened after midnight: just the celebration, no finale
-      if(!st.late)fx().finale(true);fx().setRate(1.5);celebrate(year);window.__music&&__music.duck(.55)}
+      if(!st.late)fx().finale(true);if(st.dr)dr().burst(year);else document.body.classList.remove('dr');fx().setRate(1.5);celebrate(year);window.__music&&__music.duck(.55)}
     if(!st.tv&&!st.late&&now>=target+15000+tvSkew){st.tv=true;fx().finale(false)}}   // second boom for the TV delay, unannounced
   setInterval(tick,100);
-  // konami + B A Enter: just moves the device clock to ten seconds before midnight; everything else is the real thing
-  function timeTravel(){const y=new Date(nowMs()).getFullYear();offset=new Date(y+1,0,1).getTime()-10000-Date.now();
+  // konami + B A Enter: just moves the device clock to the start of the sequence (25 s before midnight); everything else is the real thing
+  function timeTravel(){const y=new Date(nowMs()).getFullYear();offset=new Date(y+1,0,1).getTime()-LEAD*1000-Date.now();
     target=null;document.body.classList.remove('cdon');msg.textContent='';sub.textContent='';tick()}
   const K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a','Enter'];let pos=0;
   addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;pos=k===K[pos]?pos+1:(k===K[0]?1:0);
