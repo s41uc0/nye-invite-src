@@ -28,3 +28,11 @@
 ## 1.3.1
 
 - Final page: the chat link is a proper button, stacked above "Change my answers", with a chat bubble and a pencil icon.
+
+## 1.4.0
+
+- New score: a cooler, synth-pop groove (B-flat, 120 bpm) that builds from the loading-screen drone on the invite page to a full finale with an upbeat hook, and hangs on a low pedal with a ticking clock on the pay page.
+- The countdown is now a simulated drone show: the swarm launches from the skyline 25 seconds before midnight, forms the numbers 10 to 1 and the new year, and n fireworks go up on number n.
+- Fireworks run a lot lighter, and every light source glows (on devices that can handle it).
+- Final page: no more "Paid, thanks" line, and guests who come back hear the whole score again.
+- Hidden keys: M (score menu), U (hide the page), hold F (fireworks barrage).
