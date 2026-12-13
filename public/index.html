@@ -1102,12 +1102,14 @@ async function init(){
       if(isOn('pad')){L('pad');pad(t,c.pad,STEP*32,1)}
       if(isOn('big')){L('big');pad(t,c.pad.map(x=>x+12),STEP*32,1.7)}                       // an octave up and stronger: the swell
     }
-    if(isOn('drumline')){L('drumline');                                                  // the drums start together with the electric piano chime, and the chime comes every bar
-      if(bar%2===1){if(k===0)kick(t,.24)}                                                // 2nd chime: just a kick, then nothing until the next chime
-      else{const lo=mtof(c.b+12),hi=mtof(c.b+19);                                        // 1st chime: DUM-dee DUM-dee DUM-tss (toms tuned to the chord: root and fifth, then a hat)
-        if(k===0||k===4||k===8)tom(t,lo,k===8?.22:.19);                                  // DUM (the first one lands on the chime)
-        if(k===2||k===6)tom(t,hi,.13);                                                   // dee
-        if(k===10)noise(t,.18,'highpass',6500,.05)}}                                     // tss
+    if(isOn('drumline')){L('drumline');                                                  // the drums start together with the electric piano chime, which comes every bar (a two-bar phrase)
+      if(bar%2===0){const lo=mtof(c.b+12),hi=mtof(c.b+19);                               // bar 1: DUM-dee DUM-dee DUM-tss on toms tuned to the chord (root and fifth), then an open hat
+        if(k===0||k===3||k===6)tom(t,lo,k===0?.21:.17);                                  // DUM . . DUM . . DUM
+        if(k===2||k===5)tom(t,hi,.12);                                                   // dee
+        if(k===8)noise(t,.3,'highpass',6200,.085);                                        // tss (open hat)
+        if(k===14)kick(t,.14)}                                                           // a kick just before the next chime fills the end of the bar
+      else{if(k===0)kick(t,.22);                                                         // bar 2: the second chime gets a kick
+        if(k===8)noise(t,.3,'highpass',6200,.085)}}                                       // and an open hat half way through
     if(isOn('keys')&&k===0){L('keys');for(const x of [1,2,3])epiano(t,c.pad[x],STEP*6,.02)}
     if(isOn('pulse')&&(k%2===0||k===7)){L('pulse');bass(t,c.b+(k===7?12:0))}
     if(isOn('bells')){const dense=lvl>=4,at=dense?k%2===0:(k===0||k===6||k===12);
