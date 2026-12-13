@@ -979,32 +979,37 @@ async function init(){
   requestAnimationFrame(frame);
 })();
 
-/* ---------- music: three quiet looping synthwave tracks, generated live with WebAudio (no files) ---------- */
+/* ---------- music: three looping tracks (pop, disco-house, trap), generated live with WebAudio (no files) ---------- */
 (function(){
   const btn=document.getElementById('snd');if(!btn)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC){btn.hidden=true;return}
-  const VOL=.4,LOOPS=2;                                      // VOL is the overall level; each track plays LOOPS times, then the next one starts
+  const VOL=.4,LOOPS=3;                                      // VOL is the overall level; each track plays LOOPS times, then the next one starts
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   const TRACKS=[
-    { // 1 vice city: Am9 | Fmaj9 | Cmaj7 | G6/9
-      bpm:96,dr:'vice',
-      ch:[{b:45,pad:[57,60,64,67,71]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,59,64,67,71]},{b:43,pad:[50,55,59,62,64]}],
-      arp:{pat:[0,2,4,2,1,3,4,3,0,2,4,3,2,1,2,4],on:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,0,1],type:'square',cut:2800,gain:.04},
-      bass:{0:0,3:0,6:0,8:0,10:12,14:7}},
-    { // 2 night drive: Dm9 | Bbmaj7 | Gm9 | A7sus4, four on the floor
-      bpm:108,dr:'drive',
-      ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[58,62,65,69,72]},{b:43,pad:[55,58,62,65,69]},{b:45,pad:[52,57,59,62,64]}],
-      arp:{pat:[0,1,2,3,4,3,2,1,0,1,2,3,4,3,2,4],on:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],type:'sawtooth',cut:1700,gain:.022},
-      bass:{0:0,2:0,3:0,5:0,6:12,8:0,10:0,11:0,13:0,14:7}},
-    { // 3 neon dawn: Fmaj7 | Em7 | Dm9 | Cmaj9, slow and dreamy
-      bpm:84,dr:'chill',
-      ch:[{b:41,pad:[53,57,60,64,69]},{b:40,pad:[52,55,59,62,67]},{b:38,pad:[50,53,57,60,64]},{b:36,pad:[55,59,62,64,67]}],
-      arp:{pat:[0,2,4,2,3,1,4,2,0,3,2,4,1,3,2,1],on:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],type:'sine',cut:6000,gain:.07,oct:24},
-      bass:{0:0,6:7,10:0}},
-    { // 4 (not in the playlist) the happy one: C | G | Am | F, bouncy and bright. Music moves into it, on the next bar, once someone has signed up.
-      bpm:120,dr:'happy',
+    { // 1 "go easy" style: propulsive dance-pop in B minor, VI-VII-i-v (G | A | Bm | F#m), driving bass, offbeat hats, a stepwise hook
+      bpm:160,dr:'pop',vol:.8,pop:1,
+      ch:[{b:43,pad:[55,59,62,67,71]},{b:45,pad:[57,61,64,69,73]},{b:47,pad:[54,59,62,66,71]},{b:42,pad:[54,57,61,66,69]}],
+      arp:{pat:[0,2,4,2,1,3,4,3,0,2,4,2,1,3,4,2],on:[1,0,1,1,0,1,0,1,1,0,1,1,0,1,0,1],type:'sawtooth',cut:2600,gain:.016,oct:12},
+      mel:{n:[5,-1,6,-1,7,-1,-1,6,5,-1,-1,-1,-1,-1,-1,-1,6,-1,7,-1,8,-1,-1,7,6,-1,-1,-1,-1,-1,-1,-1],gain:.03},
+      bass:{0:0,2:0,3:12,4:0,6:0,7:12,8:0,10:0,11:12,12:0,14:0}},
+    { // 2 filtered disco-house in A minor (a nod to justice): one funky bass riff, off-beat chord stabs, four on the floor. Am | Dm | G | C
+      bpm:124,dr:'house',vol:.85,pop:1,
+      ch:[{b:45,pad:[57,60,64,67,72]},{b:38,pad:[50,57,60,65,69]},{b:43,pad:[55,59,62,65,71]},{b:36,pad:[55,60,64,67,71]}],
+      arp:{pat:[0],on:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],type:'sine',cut:3000,gain:.02},
+      brass:{on:[0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0],gain:.011},
+      bass:{0:0,3:12,4:0,6:7,8:0,10:12,11:0,12:7,14:0,15:12}},
+    { // 3 "burn": dark half-time trap in D minor, a long sliding 808, sparse tinkling bell, rolling hats. Dm | Bb | Gm | A7
+      bpm:140,dr:'trap',vol:.5,s808:1,
+      ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[53,58,62,65,69]},{b:43,pad:[55,58,62,65,70]},{b:33,pad:[52,55,61,64,67]}],
+      arp:{pat:[4,2,3,1,4,3,2,4,3,1,2,4,0,2,3,4],on:[1,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0],type:'sine',cut:4500,gain:.045,oct:24},
+      bass:{0:0,7:0,10:0}},
+    { // 4 (not in the playlist) the happy one: a soft disco-soul lift in C, four on the floor, rhodes, light brass and handclaps. Music moves into it, on the next bar, once someone has signed up. C | G | Am | F
+      bpm:120,dr:'disco',pop:1,
       ch:[{b:36,pad:[55,60,64,67,72]},{b:43,pad:[55,59,62,67,71]},{b:45,pad:[57,60,64,69,72]},{b:41,pad:[53,57,60,65,69]}],
-      arp:{pat:[0,2,4,3,2,4,3,1,0,2,4,3,2,4,3,2],on:[1,1,0,1,1,1,0,1,1,1,0,1,1,0,1,1],type:'sawtooth',cut:3600,gain:.028,oct:12},
+      arp:{pat:[0],on:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],type:'sine',cut:3000,gain:.02},
+      ep:{on:[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0],gain:.04},
+      brass:{on:[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],gain:.01},
+      mel:{n:[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],gain:.026},
       bass:{0:0,2:12,4:0,6:12,8:0,10:12,12:0,14:12}},
     { // 5 (not in the playlist) the waiting room for the first page: Fmaj7 | Am7 | Dm9 | Cmaj7, very slow, no drums, no bass, barely there. Loops until the invite name is accepted.
       bpm:60,dr:'none',vol:.42,
@@ -1049,7 +1054,8 @@ async function init(){
     const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.4);g.gain.setValueAtTime(1,t+dur-.4);g.gain.linearRampToValueAtTime(0,t+dur+1.2);
     f.connect(g);g.connect(out.in);g.connect(verb);
     for(const n of notes)for(const det of [-8,7]){const o=osc('sawtooth',mtof(n),t,dur+1.3,det),og=ctx.createGain();og.gain.value=.011*(TRACKS[cur].vol||1);o.connect(og);og.connect(f)}}
-  function bass(t,n){const o=osc('sawtooth',mtof(n),t,STEP*3),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.frequency.value=330;
+  function bass(t,n){if(TRACKS[cur].s808)return sub808(t,n,STEP*(n<36?7:5),.3);
+    const o=osc('sawtooth',mtof(n),t,STEP*3),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';if(TRACKS[cur].pop){f.frequency.setValueAtTime(1400,t);f.frequency.exponentialRampToValueAtTime(300,t+.09)}else f.frequency.value=330;
     env(g,t,.012,.22,STEP*2.4,.001);o.connect(f);f.connect(g);g.connect(out.in);
     const sb=osc('sine',mtof(n),t,STEP*3),sg=ctx.createGain();env(sg,t,.01,.26,STEP*2.6,.001);sb.connect(sg);sg.connect(out.in)}   // sine underneath so it carries on small speakers
   function pluck(t,n,a){const o=osc(a.type,mtof(n),t,.9),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.frequency.setValueAtTime(a.cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(500,a.cut/4),t+.25);
@@ -1057,6 +1063,24 @@ async function init(){
   function noise(t,dur,type,freq,peak){const s=ctx.createBufferSource();s.buffer=noiseBuf;const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type=type;f.frequency.value=freq;
     env(g,t,.002,peak,dur,.0003);s.connect(f);f.connect(g);g.connect(out.in);s.start(t);s.stop(t+dur+.05)}
   function kick(t,peak){const o=osc('sine',120,t,.3),g=ctx.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(g,t,.002,peak,.24,.001);o.connect(g);g.connect(out.in)}
+  // gta-vi-ish instruments: fm electric piano, brass stabs, a vibrato lead, strummed guitar, and the drum kit (gated snare, clap, cowbell, congas, clave, toms)
+  function epiano(t,n,dur,p){const f=mtof(n),car=osc('sine',f,t,dur+.1),mod=osc('sine',f,t,dur+.1),mg=ctx.createGain(),g=ctx.createGain();
+    mg.gain.setValueAtTime(f*2.6,t);mg.gain.exponentialRampToValueAtTime(f*.3,t+.4);mod.connect(mg);mg.connect(car.frequency);   // the fm "index" decays: bright tine first, then mellow
+    env(g,t,.003,p,dur,.0005);car.connect(g);g.connect(out.in);g.connect(verb)}
+  function brass(t,notes,dur,p){const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='lowpass';f.Q.value=.8;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(3800,t+.05);f.frequency.exponentialRampToValueAtTime(1000,t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.012);g.gain.setValueAtTime(p*.75,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);f.connect(g);g.connect(out.in);g.connect(verb);
+    for(const n of notes)for(const det of [-9,9]){const o=osc('sawtooth',mtof(n),t,dur+.05,det),og=ctx.createGain();og.gain.value=1;o.connect(og);og.connect(f)}}
+  function lead(t,n,dur,p){const f=ctx.createBiquadFilter(),g=ctx.createGain(),lf=osc('sine',5.4,t,dur+.2),lg=ctx.createGain();f.type='lowpass';f.frequency.value=3400;f.Q.value=.5;lg.gain.value=7;lf.connect(lg);   // vibrato
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.025);g.gain.setValueAtTime(p,t+Math.max(.03,dur-.08));g.gain.linearRampToValueAtTime(0,t+dur);
+    for(const [ty,det] of [['sawtooth',-6],['square',5]]){const o=osc(ty,mtof(n),t,dur+.2,det),og=ctx.createGain();og.gain.value=ty==='square'?.5:1;lg.connect(o.detune);o.connect(og);og.connect(f)}
+    f.connect(g);g.connect(out.in);g.connect(echoIn);g.connect(verb)}
+  function snare(t,p,gate){const s=ctx.createBufferSource();s.buffer=noiseBuf;const f=ctx.createBiquadFilter(),g=ctx.createGain(),G=gate||.17;f.type='bandpass';f.frequency.value=2100;f.Q.value=.7;   // gated reverb: full tail, then cut dead
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.002);g.gain.setValueAtTime(p*.75,t+G);g.gain.linearRampToValueAtTime(0,t+G+.012);s.connect(f);f.connect(g);g.connect(out.in);g.connect(verb);s.start(t);s.stop(t+G+.05);
+    const o=osc('triangle',230,t,.14),og=ctx.createGain();o.frequency.exponentialRampToValueAtTime(150,t+.1);env(og,t,.002,p*.7,.11,.0005);o.connect(og);og.connect(out.in)}
+  function clap(t,p){[0,.011,.022,.034].forEach((d,i)=>noise(t+d,i===3?.16:.02,'bandpass',1450,p*(i===3?1:.7)))}
+  function sub808(t,n,dur,p){const f=mtof(n),o=osc('sine',f*1.5,t,dur+.1),g=ctx.createGain();o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);   // long sliding sub
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.005);g.gain.exponentialRampToValueAtTime(p*.6,t+dur*.6);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(out.in);
+    const h=osc('triangle',f*2,t,dur+.1),hg=ctx.createGain();env(hg,t,.004,p*.18,dur*.35,.0004);h.connect(hg);hg.connect(out.in)}   // a little upper harmonic so it carries on small speakers
   // firework sounds: quiet and a little late, like they are some distance away (all of it goes through the same mute button)
   let sfxBus=null,recent=[];
   function sfxInit(){sfxBus=ctx.createGain();sfxBus.gain.value=.5;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4800;sfxBus.connect(lp);lp.connect(master);const w=ctx.createGain();w.gain.value=.3;lp.connect(w);w.connect(verb)}
@@ -1086,31 +1110,37 @@ async function init(){
     if(i%32===0)pad(t,c.pad,STEP*32);
     if(i>=bassFrom&&T.bass[k]!==undefined)bass(t,c.b+T.bass[k]);                       // the bass line comes in after the first bar
     if(T.arp.on[k])pluck(t,c.pad[T.arp.pat[k]%5]+(T.arp.oct||12),T.arp);
-    if(T.dr==='vice'){
-      if(k===0||k===8||(k===10&&bar%2))kick(t,.34);
-      if(k===4||k===12)noise(t,.16,'bandpass',1900,.07);
-      if(k%2===0)noise(t,.045,'highpass',7500,k%4===2?.03:.016);
-    }else if(T.dr==='drive'){
-      if(k%4===0)kick(t,.32);
-      if(k===4||k===12)noise(t,.12,'bandpass',2300,.08);
-      if(k%2===1)noise(t,.03,'highpass',8000,.014);
-      if(k===14)noise(t,.18,'highpass',6500,.02);
-    }else if(T.dr==='happy'){
+    if(i>=bassFrom){                                                                       // the other parts come in with the bass
+      if(T.ep&&T.ep.on[k])for(const x of [1,2,3])epiano(t,c.pad[x],STEP*3,T.ep.gain);
+      if(T.brass&&T.brass.on[k])brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,T.brass.gain);
+      if(T.mel){const m=T.mel.n,j=i%32,v=m[j];if(v>=0){let d=1;while(d<7&&m[(j+d)%32]<0)d++;
+        lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,T.mel.gain)}}}
+    if(T.dr==='pop'){                                                                      // propulsive dance-pop: four on the floor, clap, off-beat open hat
+      if(k%4===0)kick(t,.34);
+      if(k===4||k===12){clap(t,.075);noise(t,.1,'bandpass',2300,.05)}
+      if(k%4===2)noise(t,.09,'highpass',7200,.04);else if(k%2===1)noise(t,.02,'highpass',9000,.013);
+      if(k===15&&bar%4===3)noise(t,.5,'highpass',5200,.04);                                // little riser into the next phrase
+    }else if(T.dr==='house'){                                                              // disco-house: tight kick, clap, open hat, shaker 16ths
+      if(k%4===0)kick(t,.33);
+      if(k===4||k===12)clap(t,.07);
+      if(k%4===2)noise(t,.12,'highpass',6800,.045);
+      if(k%2===1)noise(t,.02,'highpass',9500,k%4===1?.02:.012);
+    }else if(T.dr==='trap'){                                                               // half-time: snare on the 3, kicks off the grid, hats that roll
+      if(k===0||k===6||k===10||(bar%2&&(k===3||k===7)))kick(t,.3);
+      if(k===8){clap(t,.085);snare(t,.07,.12)}
+      if(k%2===0)noise(t,.025,'highpass',8800,k%4===0?.026:.016);
+      if(bar%2&&k>=12)noise(t,.02,'highpass',9000,.014+(k-12)*.004);                       // hat roll
+      if(k===15&&bar%4===3)noise(t,.25,'highpass',6500,.035);
+    }else if(T.dr==='disco'){
       if(k%4===0)kick(t,.3);
-      if(k===4||k===12){noise(t,.14,'bandpass',2200,.09);noise(t,.05,'highpass',5000,.03)}
-      if(k%4===2)noise(t,.09,'highpass',7000,.035);
+      if(k===4||k===12){clap(t,.07);noise(t,.14,'bandpass',2200,.05)}
+      if(k%4===2)noise(t,.11,'highpass',7000,.038);
       else if(k%2===1)noise(t,.025,'highpass',8500,.012);
     }else if(T.dr==='tense'){
       if(k===0||k===8)kick(t,.3);
       if(k===12||(k===6&&bar%2))noise(t,.1,'bandpass',2100,.05);
       if(k%2===0)noise(t,.018,'bandpass',k%4===0?4200:3300,k%4===0?.05:.032);                  // the ticking clock
       if(k===15)noise(t,.2,'highpass',6500,.02);
-    }else if(T.dr==='none'){
-      /* no drums */
-    }else{
-      if(k===0||(k===10&&bar%2))kick(t,.2);
-      if(k===8)noise(t,.1,'bandpass',2600,.04);
-      if(k%4===2)noise(t,.04,'highpass',8500,.012);
     }
   }
   function setTrack(i,intro){const old=out;cur=i;step=0;bassFrom=intro?16:0;STEP=60/TRACKS[cur].bpm/4;echoDelay.delayTime.setValueAtTime(STEP*3,next);
