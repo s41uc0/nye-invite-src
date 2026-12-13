@@ -75,6 +75,9 @@ const PAGES=['Invite','Preferences','Specify','Pay','Finale'],PSUB=['loading scr
 const MASTER=[.55,.7,.85,.85,1],JSEQ=[0,1,2,3,4,4];
 
 /* ------------------------------ scores ------------------------------ */
+// a moodier theme for D and E: lower, slower and sparser than A's, long notes with space around them, a slow fall to settle at the end
+const MOODY=[[0,76,6],[6,74,2],[8,72,8],[16,69,6],[22,72,2],[24,76,8],[32,76,4],[36,74,4],[40,71,8],[48,69,4],[52,67,4],[56,67,4],[60,71,4],
+  [64,76,6],[70,79,2],[72,81,8],[80,79,4],[84,76,4],[88,72,4],[92,69,4],[96,72,4],[100,76,4],[104,79,8],[112,74,6],[118,71,2],[120,67,6]];
 const SCORES=[
 {id:'A',name:'Vice Drive',bpm:112,swing:0,duck:.5,tn:40,key:'A minor',prog:'Am | F | C | G',
  ref:'Justice × Michael McDonald "Starting From Zero", Genesis "Turn It On Again"',
@@ -143,8 +146,8 @@ const SCORES=[
  blurb:'Vice Drive pulled into the dark: slower, 7th and 9th chords, a warm Rhodes comping off the beat, a murky 16th sequencer underneath, a soft saw bass with a little crunch, congas and a darker gated snare. Less shine up top, more cool.',
  listen:'the highs rolled off, the Rhodes against the sequencer, the congas under the hats',
  ch:[{b:45,pad:[57,60,64,67],ep:[60,64,67,71],arp:[64,67,71,76]},{b:41,pad:[57,60,64,65],ep:[60,64,69,72],arp:[60,64,69,72]},{b:36,pad:[55,59,64,67],ep:[59,64,67,72],arp:[60,64,67,71]},{b:43,pad:[55,59,62,64],ep:[59,62,67,69],arp:[62,67,71,74]}],
- mel:[[0,76,4],[4,76,2],[6,79,2],[8,76,4],[12,72,4],[16,77,4],[20,77,2],[22,76,2],[24,72,6],[30,69,2],[32,76,4],[36,79,4],[40,79,4],[44,76,4],[48,74,6],[54,71,2],[56,74,4],[60,67,4],[64,76,4],[68,76,2],[70,79,2],[72,81,6],[78,79,2],[80,77,4],[84,81,4],[88,77,4],[92,72,4],[96,76,4],[100,79,4],[104,84,8],[112,83,4],[116,79,4],[120,74,8]],
- lead:'soft',
+ mel:MOODY,
+ lead:'mono',
  rows:[{drone:1,pad:.8,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.4,kick:.5,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:.8,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,lead:1,fx:1}],
  names:{ep:'Rhodes',arp:'Murky 16th sequencer',perc:'Congas + shaker',stab:'Power-chord hits',snare:'Dark gated snare + clap'},
  play(i,t,U,on){const c=this.ch[(i>>4)%4],k=i&15,bar=i>>4;
@@ -164,8 +167,8 @@ const SCORES=[
  blurb:'D with the Justice and Tame Impala moves added. Phased, slightly seasick Rhodes and pads under a deep sidechain pump. A squashed, clipped drum kit. A rubbery bass that slides and leaps through octaves with crunch on it. A filter that opens over 8 bars. On the finale: syncopated distorted chord stabs, a vowel choir and glitter on top.',
  listen:'the phaser swishing on the chords every two bars, the pumping, the sliding bass, the choir and stabs arriving at the finale',
  ch:[{b:45,pad:[57,60,64,67],ep:[60,64,67,71],arp:[64,67,71,76]},{b:41,pad:[57,60,64,65],ep:[60,64,69,72],arp:[60,64,69,72]},{b:36,pad:[55,59,64,67],ep:[59,64,67,72],arp:[60,64,67,71]},{b:43,pad:[55,59,62,64],ep:[59,62,67,69],arp:[62,67,71,74]}],
- mel:[[0,76,4],[4,76,2],[6,79,2],[8,76,4],[12,72,4],[16,77,4],[20,77,2],[22,76,2],[24,72,6],[30,69,2],[32,76,4],[36,79,4],[40,79,4],[44,76,4],[48,74,6],[54,71,2],[56,74,4],[60,67,4],[64,76,4],[68,76,2],[70,79,2],[72,81,6],[78,79,2],[80,77,4],[84,81,4],[88,77,4],[92,72,4],[96,76,4],[100,79,4],[104,84,8],[112,83,4],[116,79,4],[120,74,8]],
- lead:'soft',
+ mel:MOODY,
+ lead:'mono',
  rows:[{drone:1,pad:.9,arp:.4},{drone:1,pad:1,arp:.6,bass:.8,hats:.5,kick:.6,perc:.5},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1},{drone:1,pad:1,arp:.5,hats:.3,tick:1},{drone:1,pad:1,arp:.8,bass:1,kick:1,snare:1,hats:1,ep:1,perc:1,stab:1,choir:1,glit:.7,lead:1,fx:1}],
  names:{ep:'Phased Rhodes',pad:'Woozy phased pad',arp:'Murky 16th sequencer',bass:'Rubbery gliding bass',perc:'Congas + shaker + toms',stab:'Distorted chord stabs',choir:'Vowel choir',glit:'Glitter bells',snare:'Fat clap + snare',kick:'Squashed kick'},
  BP:[[0,0,2.5],[3,12,1],[5,7,1],[6,14,1.5],[8,0,2],[11,12,1],[12,7,1],[14,2,1.5]],
@@ -186,7 +189,7 @@ const SCORES=[
 ];
 
 /* ------------------------------ engine ------------------------------ */
-let wowG=null,lastBF=0,cleanup=[],ctx=null,master,comp,toneF,vlp,verb,echoIn,echoDelay,fxOut,noiseBuf,scale=null,duckG,lbus={},dest=null,hits={},timer=0;
+let wowG=null,lastBF=0,lastLF=0,lastLE=0,cleanup=[],ctx=null,master,comp,toneF,vlp,verb,echoIn,echoDelay,fxOut,noiseBuf,scale=null,duckG,lbus={},dest=null,hits={},timer=0;
 let S=SCORES[0],sIdx=0,STEP=60/112/4,step=0,next=0,lvl=0,want=0,theme=-1,journey=false,jbar=0,jBars=4,tempoAdj=0,toneAdj=0,vol=.55,playing=false,muted=new Set();
 const out=()=>dest||scale;
 const row=()=>S.rows[lvl];
@@ -207,7 +210,7 @@ function init(c){
 function begin(idx,page){                                  // start a score from the top on a fresh set of layer buses
   const old=scale;
   if(old){old.gain.cancelScheduledValues(ctx.currentTime);old.gain.setTargetAtTime(0,ctx.currentTime,.06);const cl=cleanup;setTimeout(()=>{try{old.disconnect()}catch(e){}cl.forEach(f=>{try{f()}catch(e){}})},700)}
-  cleanup=[];wowG=null;lastBF=0;
+  cleanup=[];wowG=null;lastBF=0;lastLF=0;lastLE=0;
   sIdx=idx;S=SCORES[idx];lvl=want=page;step=0;theme=-1;jbar=0;
   STEP=60/(S.bpm*(1+tempoAdj/100))/4;echoDelay.delayTime.value=STEP*3;
   scale=ctx.createGain();scale.gain.value=MASTER[lvl];scale.connect(master);
@@ -274,6 +277,14 @@ function leadNote(kind,t,n,dur,p){const f=mtof(n),g=ctx.createGain();
     o1.connect(flt);o2.connect(g2);g2.connect(flt);o3.connect(g3);g3.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p,t+.02);g.gain.exponentialRampToValueAtTime(p*.62,t+.4);g.gain.setValueAtTime(p*.6,t+Math.max(.41,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
   else if(kind==='soft'){const flt=lp(S.lcut||3200,.4),o1=osc('triangle',f,t,dur+.3),o2=osc('sine',f,t,dur+.3,3),lfo=osc('sine',5.2,t,dur+.3),lg=ctx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(14,t+Math.min(.5,dur*.6));lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
     o1.connect(flt);o2.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*1.1,t+.04);g.gain.setValueAtTime(p*.9,t+Math.max(.05,dur-.12));g.gain.linearRampToValueAtTime(0,t+dur+.12);flt.connect(g)}
+  else if(kind==='mono'){                                   // a moody mono lead: two detuned saws and a triangle, a closing filter, a slide in from the last note, slow vibrato late in the note
+    const flt=lp(1500,3);flt.frequency.setValueAtTime(3400,t);flt.frequency.exponentialRampToValueAtTime(1500,t+.35);
+    const o1=osc('sawtooth',f,t,dur+.3,-7),o2=osc('sawtooth',f,t,dur+.3,7),o3=osc('triangle',f/2,t,dur+.3),g3=ctx.createGain();g3.gain.value=.8;
+    if(lastLF&&t-lastLE<STEP*2){for(const o of [o1,o2]){o.frequency.setValueAtTime(lastLF,t);o.frequency.exponentialRampToValueAtTime(f,t+.07)}o3.frequency.setValueAtTime(lastLF/2,t);o3.frequency.exponentialRampToValueAtTime(f/2,t+.07)}
+    lastLF=f;lastLE=t+dur;
+    const lfo=osc('sine',5,t,dur+.3),lg=ctx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.25);lg.gain.linearRampToValueAtTime(9,t+.7);lfo.connect(lg);lg.connect(o1.detune);lg.connect(o2.detune);
+    o1.connect(flt);o2.connect(flt);o3.connect(g3);g3.connect(flt);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*.7,t+.02);g.gain.exponentialRampToValueAtTime(p*.5,t+.3);g.gain.setValueAtTime(p*.48,t+Math.max(.31,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.1);flt.connect(g)}
   else{const flt=lp(2600,.8);flt.frequency.setValueAtTime(5200,t);flt.frequency.exponentialRampToValueAtTime(2200,t+.3);const o1=osc('sawtooth',f,t,dur+.3),o2=osc('sawtooth',f,t,dur+.3,9),o3=osc('triangle',f/2,t,dur+.3),g3=ctx.createGain();g3.gain.value=.7;
     o1.connect(flt);o2.connect(flt);o3.connect(g3);g3.connect(flt);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p*.55,t+.015);g.gain.exponentialRampToValueAtTime(p*.4,t+.3);g.gain.setValueAtTime(p*.38,t+Math.max(.31,dur-.1));g.gain.linearRampToValueAtTime(0,t+dur+.1);flt.connect(g)}
   g.connect(out());g.connect(echoIn);g.connect(verb)}
