@@ -988,25 +988,24 @@ async function init(){
   requestAnimationFrame(frame);
 })();
 
-/* ---------- music: three looping tracks (pop, disco-house, trap), generated live with WebAudio (no files) ---------- */
+/* ---------- music: looping mission-style tracks, a loading-screen drone for the first page, generated live with WebAudio (no files) ---------- */
 (function(){
   const btn=document.getElementById('snd');if(!btn)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC){btn.hidden=true;return}
-  const VOL=.4,LOOPS=3;                                      // VOL is the overall level; each track plays LOOPS times, then the next one starts
+  const VOL=.4,LOOPS=2;                                      // VOL is the overall level; each track plays LOOPS times, then the next one starts
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   const TRACKS=[
-    { // 1 "go easy" style: propulsive dance-pop in B minor, VI-VII-i-v (G | A | Bm | F#m), driving bass, offbeat hats, a stepwise hook
-      bpm:160,dr:'pop',vol:.8,pop:1,
-      ch:[{b:43,pad:[55,59,62,67,71]},{b:45,pad:[57,61,64,69,73]},{b:47,pad:[54,59,62,66,71]},{b:42,pad:[54,57,61,66,69]}],
-      arp:{pat:[0,2,4,2,1,3,4,3,0,2,4,2,1,3,4,2],on:[1,0,1,1,0,1,0,1,1,0,1,1,0,1,0,1],type:'sawtooth',cut:2600,gain:.016,oct:12},
-      mel:{n:[5,-1,6,-1,7,-1,-1,6,5,-1,-1,-1,-1,-1,-1,-1,6,-1,7,-1,8,-1,-1,7,6,-1,-1,-1,-1,-1,-1,-1],gain:.03},
-      bass:{0:0,2:0,3:12,4:0,6:0,7:12,8:0,10:0,11:12,12:0,14:0}},
-    { // 2 filtered disco-house in A minor (a nod to justice): one funky bass riff, off-beat chord stabs, four on the floor. Am | Dm | G | C
-      bpm:124,dr:'house',vol:.85,pop:1,
-      ch:[{b:45,pad:[57,60,64,67,72]},{b:38,pad:[50,57,60,65,69]},{b:43,pad:[55,59,62,65,71]},{b:36,pad:[55,60,64,67,71]}],
-      arp:{pat:[0],on:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],type:'sine',cut:3000,gain:.02},
-      brass:{on:[0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0],gain:.011},
-      bass:{0:0,3:12,4:0,6:7,8:0,10:12,11:0,12:7,14:0,15:12}},
+    { // 1 "mission": laid-back synth score in A minor (i VI III V), a pulsing bass under a slow pad, sparse bells, soft ticking drums. Am | F | C | E
+      bpm:88,dr:'mission',vol:.75,
+      ch:[{b:45,pad:[57,60,64,67,69]},{b:41,pad:[53,57,60,64,69]},{b:36,pad:[55,60,64,67,72]},{b:40,pad:[52,56,59,62,64]}],
+      arp:{pat:[4,2,3,1,4,3,2,0],on:[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0],type:'sine',cut:3800,gain:.04,oct:24},
+      bass:{0:0,2:0,4:0,6:0,8:0,10:0,12:0,14:0,7:12}},
+    { // 2 "night drive": slow synthwave in E minor (i VI III VII), a warm slow arpeggio, one long lead line, soft backbeat. Em | C | G | D
+      bpm:96,dr:'drive',vol:.8,
+      ch:[{b:40,pad:[52,55,59,64,67]},{b:36,pad:[55,60,64,67,72]},{b:43,pad:[55,59,62,67,71]},{b:38,pad:[57,62,66,69,74]}],
+      arp:{pat:[0,2,4,2,1,3,4,3],on:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],type:'sawtooth',cut:1700,gain:.02,oct:12},
+      mel:{n:[7,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,5,-1,7,-1,-1,-1,-1,-1,-1,-1,9,-1,-1,-1,8,-1,-1,-1],gain:.03},
+      bass:{0:0,6:0,10:7}},
     { // 3 "burn": dark half-time trap in D minor, a long sliding 808, sparse tinkling bell, rolling hats. Dm | Bb | Gm | A7
       bpm:140,dr:'trap',vol:.5,s808:1,
       ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[53,58,62,65,69]},{b:43,pad:[55,58,62,65,70]},{b:33,pad:[52,55,61,64,67]}],
@@ -1020,11 +1019,12 @@ async function init(){
       brass:{on:[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],gain:.01},
       mel:{n:[5,-1,6,5,-1,7,-1,6,5,-1,6,5,-1,2,-1,-1,5,-1,6,5,-1,7,-1,8,9,-1,7,-1,5,-1,-1,-1],gain:.026},
       bass:{0:0,2:12,4:0,6:12,8:0,10:12,12:0,14:12}},
-    { // 5 (not in the playlist) the waiting room for the first page: Fmaj7 | Am7 | Dm9 | Cmaj7, very slow, no drums, no bass, barely there. Loops until the invite name is accepted.
-      bpm:60,dr:'none',vol:.42,
-      ch:[{b:41,pad:[53,57,60,64,69]},{b:45,pad:[52,57,60,64,67]},{b:38,pad:[50,53,57,60,64]},{b:36,pad:[55,59,62,64,67]}],
-      arp:{pat:[0,2,4,2,1,3,4,2,0,2,3,4,1,2,4,3],on:[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0],type:'sine',cut:2600,gain:.03,oct:24},
-      bass:{}},
+    { // 5 (not in the playlist) the waiting room for the first page, in the spirit of a loading screen: very slow and dark, a low pulse, a soft electric piano chord once a bar and one distant bell. No drums. Loops until the invite name is accepted. Dm9 | Bbmaj7 | Gm9 | A7sus4
+      bpm:56,dr:'none',vol:.4,
+      ch:[{b:38,pad:[50,53,57,60,64]},{b:34,pad:[53,58,62,65,69]},{b:43,pad:[55,58,62,65,69]},{b:45,pad:[52,57,59,62,64]}],
+      arp:{pat:[4,2,3,1],on:[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],type:'sine',cut:2600,gain:.022,oct:24},
+      ep:{on:[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],gain:.016},
+      bass:{0:0}},
     { // 6 (not in the playlist) the pay page, "think music": ticking clock, staggered stabs, a pulsing bass and an unresolved E7 that keeps the question hanging. Dark synthwave in A minor.
       bpm:104,dr:'tense',
       ch:[{b:33,pad:[57,60,64,67,71]},{b:29,pad:[53,57,60,64,69]},{b:38,pad:[50,53,57,60,65]},{b:40,pad:[52,56,59,62,68]}],
@@ -1118,22 +1118,21 @@ async function init(){
     const T=TRACKS[cur],bar=Math.floor(i/16),c=T.ch[Math.floor(i/32)%4],k=i%16;
     if(i%32===0)pad(t,c.pad,STEP*32);
     if(i>=bassFrom&&T.bass[k]!==undefined)bass(t,c.b+T.bass[k]);                       // the bass line comes in after the first bar
-    if(T.arp.on[k])pluck(t,c.pad[T.arp.pat[k]%5]+(T.arp.oct||12),T.arp);
+    if(T.arp.on[k])pluck(t,c.pad[T.arp.pat[k%T.arp.pat.length]%5]+(T.arp.oct||12),T.arp);
     if(i>=bassFrom){                                                                       // the other parts come in with the bass
       if(T.ep&&T.ep.on[k])for(const x of [1,2,3])epiano(t,c.pad[x],STEP*3,T.ep.gain);
       if(T.brass&&T.brass.on[k])brass(t,[c.pad[0],c.pad[2],c.pad[3]],STEP*1.6,T.brass.gain);
       if(T.mel){const m=T.mel.n,j=i%32,v=m[j];if(v>=0){let d=1;while(d<7&&m[(j+d)%32]<0)d++;
         lead(t,c.pad[v%5]+12*Math.floor(v/5),STEP*d*.95,T.mel.gain)}}}
-    if(T.dr==='pop'){                                                                      // propulsive dance-pop: four on the floor, clap, off-beat open hat
-      if(k%4===0)kick(t,.34);
-      if(k===4||k===12){clap(t,.075);noise(t,.1,'bandpass',2300,.05)}
-      if(k%4===2)noise(t,.09,'highpass',7200,.04);else if(k%2===1)noise(t,.02,'highpass',9000,.013);
-      if(k===15&&bar%4===3)noise(t,.5,'highpass',5200,.04);                                // little riser into the next phrase
-    }else if(T.dr==='house'){                                                              // disco-house: tight kick, clap, open hat, shaker 16ths
-      if(k%4===0)kick(t,.33);
-      if(k===4||k===12)clap(t,.07);
-      if(k%4===2)noise(t,.12,'highpass',6800,.045);
-      if(k%2===1)noise(t,.02,'highpass',9500,k%4===1?.02:.012);
+    if(T.dr==='mission'){                                                                  // soft and ticking: a kick every other beat, a rim tick, quiet hats
+      if(k===0||(k===10&&bar%2))kick(t,.26);
+      if(k===8||k===12&&bar%4===3)snare(t,.05,.1);
+      if(k===4||k===12)noise(t,.03,'bandpass',3200,.05);
+      if(k%2===0)noise(t,.02,'highpass',9000,k%4===0?.018:.01);
+    }else if(T.dr==='drive'){                                                              // laid-back backbeat with a long snare tail
+      if(k===0||k===8||(k===10&&bar%2))kick(t,.28);
+      if(k===4||k===12)snare(t,.07,.2);
+      if(k%2===0)noise(t,.035,'highpass',8200,k%4===0?.022:.012);
     }else if(T.dr==='trap'){                                                               // half-time: snare on the 3, kicks off the grid, hats that roll
       if(k===0||k===6||k===10||(bar%2&&(k===3||k===7)))kick(t,.3);
       if(k===8){clap(t,.085);snare(t,.07,.12)}
