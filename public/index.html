@@ -972,54 +972,67 @@ async function init(){
     for(let i=0;i<5;i++)star(x,Y0,-Math.PI/2+R(-.5,.5),R(70,140),GOLD,{life:R(.15,.4),dr:2.5,g:140,r:.8,al:.4});
     puff(x,Y0,GOLD,.012,1)}
   function giant(kind){launch({x:W*R(.3,.7),vx:0,h:Y0*R(.66,.8),kind:kind||pick(['titan','supernova','niagara'])})}
-  // ---- drones: a simulated light-show swarm. It launches from the skyline, assembles, forms each countdown digit, and spells the new year at midnight ----
-  const DR={list:[],k:3,c:3.4,vmax:230,t:0,out:0,rain:false,col:[255,236,200],tcol:[255,236,200],src:null,cache:new Map(),spr:new Map()};
+  // ---- drones: a simulated light-show fleet, planned like a real one. Drones hover on a fixed lattice and a formation is just which lights are on; a drone only
+  //      flies when a cell it needs is empty (the nearest idle drone takes it). Idle drones stay put with their lights off, and unneeded ones stay grounded on the skyline ----
+  const DR={list:[],t:0,out:0,rain:false,burst:false,col:[255,236,200],tcol:[255,236,200],src:null,cache:new Map(),spr:new Map(),p:18,cx:0,cy:0,n:150,spread:0};
   fetch('lights.json').then(r=>r.json()).then(j=>{DR.src=j}).catch(()=>{});
   function hsl(h,sa,l){sa/=100;l/=100;const a=sa*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return [f(0),f(8),f(4)]}
   function sprite(c){const key=(c[0]>>5)+','+(c[1]>>5)+','+(c[2]>>5);let e=DR.spr.get(key);if(e)return e;
     e=document.createElement('canvas');e.width=e.height=16;const x=e.getContext('2d'),g=x.createRadialGradient(8,8,0,8,8,8);
     g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},.9)`);g.addColorStop(.35,`rgba(${c[0]},${c[1]},${c[2]},.3)`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);
     x.fillStyle=g;x.fillRect(0,0,16,16);DR.spr.set(key,e);return e}
-  function sample(text){let c=DR.cache.get(text);if(c)return c;                       // the text drawn once to an offscreen canvas: its lit pixels become the formation
+  function sample(text){let c=DR.cache.get(text);if(c)return c;                       // the text drawn once to an offscreen canvas; lattice cells are tested against it
     const w=480,h=300,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d'),fam=getComputedStyle(document.getElementById('cdnum')||document.body).fontFamily;
-    let size=260;x.font=`${size}px ${fam}`;const m=x.measureText(text).width;if(m>w*.92)size*=w*.92/m;
-    x.font=`${size}px ${fam}`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineWidth=size*.05;x.lineJoin='round';x.fillText(text,w/2,h/2);x.strokeText(text,w/2,h/2);
-    const d=x.getImageData(0,0,w,h).data,all=[];let x0=w,x1=0,y0=h,y1=0;
-    for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>128){all.push([i,j]);if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
-    c={all,x0,x1,y0,y1};DR.cache.set(text,c);return c}
-  function place(text,n){const c=sample(text),area=c.all.length*4,r=Math.sqrt(area/n)*.82,cell=r/1.5,grid=new Map(),out=[];     // evenly spread points (dart throwing): drones keep their distance
-    if(!c.all.length)return [];
-    const order=c.all.slice().sort(()=>Math.random()-.5);
-    for(const q of order){if(out.length>=n)break;const cx=q[0]/cell|0,cy=q[1]/cell|0;let ok=true;
-      for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2;b++){const o=grid.get((cx+a)+','+(cy+b));if(o&&(o[0]-q[0])**2+(o[1]-q[1])**2<r*r){ok=false;break}}
-      if(ok){out.push(q);grid.set(cx+','+cy,q)}}
-    while(out.length<n)out.push(order[out.length%order.length]);
-    const sc=Math.min(W*.8/Math.max(1,c.x1-c.x0),H*.46/Math.max(1,c.y1-c.y0)),mx=(c.x0+c.x1)/2,my=(c.y0+c.y1)/2;
-    return out.map(q=>[W/2+(q[0]-mx)*sc,H*.34+(q[1]-my)*sc])}
-  function assign(tg){const key=a=>a[0]+a[1]*.25,L=DR.list.slice().sort((a,b)=>key([a.x,a.y])-key([b.x,b.y])),T=tg.slice().sort((a,b)=>key(a)-key(b));
-    L.forEach((d,i)=>{const q=T[i%T.length];d.tx=q[0];d.ty=q[1]})}
+    const long=text.length>2;                                              // the year: thinner strokes and some air between the digits, or a coarse lattice turns it into a blob
+    let size=260;x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';const m=x.measureText(text).width;if(m>w*.92)size*=w*.92/m;
+    x.font=`${size}px ${fam}`;if(long&&'letterSpacing' in x)x.letterSpacing=(size*.09)+'px';x.textAlign='center';x.textBaseline='middle';x.fillStyle=x.strokeStyle='#fff';x.lineJoin='round';
+    x.lineWidth=size*.05;x.fillText(text,w/2,h/2);if(!long)x.strokeText(text,w/2,h/2);
+    else{x.globalCompositeOperation='destination-out';x.lineWidth=size*.08;x.strokeText(text,w/2,h/2)}
+    const d=x.getImageData(0,0,w,h).data;let x0=w,x1=0,y0=h,y1=0;
+    for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2)if(d[(j*w+i)*4+3]>128){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+    c={d,w,h,x0,x1,y0,y1,mx:(x0+x1)/2,my:(y0+y1)/2};DR.cache.set(text,c);return c}
+  function cells(text){const key='c:'+text,hit=DR.cache.get(key);if(hit)return hit;               // the lit lattice cells of a text; shrunk until the fleet is big enough for it
+    const c=sample(text),sc=Math.min(W*.8/Math.max(1,c.x1-c.x0),H*.46/Math.max(1,c.y1-c.y0));let p=DR.p,out=[];
+    for(let tries=0;tries<40;tries++){out=[];const ri=Math.ceil((c.x1-c.x0)*sc/2/p)+1,rj=Math.ceil((c.y1-c.y0)*sc/2/p)+1;
+      for(let j=-rj;j<=rj;j++)for(let i=-ri;i<=ri;i++){const px=Math.round(c.mx+i*p/sc),py=Math.round(c.my+j*p/sc);
+        if(px>=0&&py>=0&&px<c.w&&py<c.h&&c.d[(py*c.w+px)*4+3]>128)out.push([i,j,p])}
+      if(out.length<=DR.n)break;p+=2}                                                                  // too many cells for the fleet: widen the lattice spacing (never shrink the text, it has to stay readable)
+    DR.cache.set(key,out);return out}
+  function retarget(cs,k){const need=new Map(),keep=new Set(),free=[],kk=k||16;                  // keep the drones that already sit in a needed cell, fill the rest from the nearest idle ones
+    for(const q of cs)need.set(q[0]+','+q[1]+','+q[2],q);
+    for(const d of DR.list){if(d.cell&&need.has(d.cell)){keep.add(d.cell);d.want=1}else{d.want=0;free.push(d)}}
+    for(const [key,q] of need){if(keep.has(key))continue;const tx=DR.cx+q[0]*q[2],ty=DR.cy+q[1]*q[2];let bi=-1,bd=1e18;
+      for(let i=0;i<free.length;i++){const d=free[i],dist=Math.hypot(d.x-tx,d.y-ty)+(d.grounded?160:0);if(dist<bd){bd=dist;bi=i}}   // a grounded drone is only taken when no idle one in the sky is close
+      if(bi<0)break;const d=free.splice(bi,1)[0];
+      d.tx=tx;d.ty=ty;d.cell=key;d.want=1;d.mv=true;d.delay=DR.t+(d.grounded?R(0,DR.spread):R(0,.2));
+      d.k=d.grounded?3.2:kk;d.vm=d.grounded?230:900;d.c=1.85*Math.sqrt(d.k);d.grounded=false}}
   function spawn(){const S=DR.src,r=document.getElementById('lights').getBoundingClientRect();
     if(S&&S.win&&S.win.length){const sc=Math.max(r.width/S.w,r.height/S.h),ox=(r.width-S.w*sc)/2,oy=r.height-S.h*sc,w=S.win[Math.random()*S.win.length|0];
       return [r.left+ox+(w[0]+1.5)*sc,r.top+oy+(w[1]+2)*sc]}
     return [W*R(.02,.98),H-R(10,60)]}
-  function dLaunch(sec){if(Q<1)return false;const n=Q>=2?320:220,spread=Math.max(0,Math.min(8,(sec-11)*.55));
-    DR.list=[];DR.t=0;DR.out=0;DR.rain=false;DR.col=[255,236,200];DR.tcol=[255,236,200];DR.k=3.2;DR.c=3.4;DR.vmax=230;
-    for(let i=0;i<n;i++){const p=spawn();DR.list.push({x:p[0],y:p[1],vx:0,vy:-40,tx:p[0],ty:p[1],delay:R(0,spread),ph:R(0,6.28),a:0,hue:R(0,360)})}
-    const cr=Math.min(W,H)*.2,ring=[];for(let i=0;i<n;i++){const a=Math.PI*2*i/n;ring.push([W/2+Math.cos(a)*cr,H*.34+Math.sin(a)*cr])}
-    assign(ring);return true}
-  function dForm(text,hue){if(!DR.list.length)return;DR.rain=false;DR.k=16;DR.c=7.4;DR.vmax=900;DR.tcol=hue==null?[255,200,90]:hsl(hue,92,68);assign(place(text,DR.list.length))}
-  function dBurst(year){if(!DR.list.length)return;DR.rain=true;DR.k=9;DR.c=3.2;DR.vmax=1100;const cx=W/2,cy=H*.34,Rr=Math.min(W,H)*.36;
-    for(const d of DR.list){const a=R(0,6.28),r=Rr*Math.sqrt(R(.1,1)),v=R(300,700);d.tx=cx+Math.cos(a)*r;d.ty=cy+Math.sin(a)*r;d.vx=Math.cos(a)*v;d.vy=Math.sin(a)*v}
-    setTimeout(()=>{DR.k=7;DR.c=5.2;dForm(year);DR.k=7;DR.c=5.2},2300);setTimeout(()=>{if(DR.list.length)DR.out=DR.t||.001},65000)}
+  function dLaunch(sec){if(Q<1)return false;DR.n=Q>=2?150:110;DR.p=Math.max(10,Math.min(24,Math.round(Math.min(W,H)/38)));DR.cx=W/2;DR.cy=H*.34;DR.cache.clear();
+    DR.spread=Math.max(0,Math.min(8,(sec-11)*.55));DR.t=0;DR.out=0;DR.rain=DR.burst=false;DR.col=[255,236,200];DR.tcol=[255,236,200];DR.list=[];
+    for(let i=0;i<DR.n;i++){const q=spawn();DR.list.push({x:q[0],y:q[1],vx:0,vy:0,tx:q[0],ty:q[1],cell:null,want:0,l:0,mv:false,grounded:true,delay:0,k:16,c:7,vm:900,ph:R(0,6.28),hue:R(0,360)})}
+    const rr=Math.min(W,H)*.2,ring=[],m=Math.ceil(rr/DR.p)+1;                                     // teaser: a ring, the only drones that take off at first
+    for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(Math.abs(Math.hypot(i*DR.p,j*DR.p)-rr)<DR.p*.55)ring.push([i,j,DR.p]);
+    retarget(ring);return true}
+  function dForm(text,hue){if(!DR.list.length)return;DR.rain=false;DR.tcol=hue==null?[255,200,90]:hsl(hue,92,68);retarget(cells(text))}
+  function dBurst(year){if(!DR.list.length)return;DR.rain=DR.burst=true;const cx=W/2,cy=H*.34,Rr=Math.min(W,H)*.36;     // midnight: the whole fleet lights up and bursts, then spells the year
+    for(const d of DR.list){const a=R(0,6.28),r=Rr*Math.sqrt(R(.1,1)),v=R(300,700);d.tx=cx+Math.cos(a)*r;d.ty=cy+Math.sin(a)*r;d.vx=Math.cos(a)*v;d.vy=Math.sin(a)*v;
+      d.cell=null;d.mv=true;d.grounded=false;d.delay=0;d.k=9;d.c=3.2;d.vm=1100;d.want=1}
+    setTimeout(()=>{DR.rain=DR.burst=false;DR.tcol=[255,200,90];for(const d of DR.list)d.mv=false;retarget(cells(year),7)},2300);
+    setTimeout(()=>{if(DR.list.length)DR.out=DR.t||.001},65000)}
   function dFrame(dt){if(!DR.list.length)return;DR.t+=dt;
     for(let i=0;i<3;i++)DR.col[i]+=(DR.tcol[i]-DR.col[i])*Math.min(1,dt*6);
     const g=DR.out?Math.max(0,1-(DR.t-DR.out)/2):1;if(DR.out&&g<=0){DR.list=[];document.body.classList.remove('dr');return}
-    for(const d of DR.list){if(DR.t<d.delay)continue;
-      d.vx+=((d.tx-d.x)*DR.k-d.vx*DR.c)*dt;d.vy+=((d.ty-d.y)*DR.k-d.vy*DR.c)*dt;
-      const sp=Math.hypot(d.vx,d.vy);if(sp>DR.vmax){d.vx*=DR.vmax/sp;d.vy*=DR.vmax/sp}
-      d.x+=d.vx*dt;d.y+=d.vy*dt;d.a=Math.min(1,d.a+dt*2.5);
+    for(const d of DR.list){
+      if(d.mv&&DR.t>=d.delay){d.vx+=((d.tx-d.x)*d.k-d.vx*d.c)*dt;d.vy+=((d.ty-d.y)*d.k-d.vy*d.c)*dt;
+        const sp=Math.hypot(d.vx,d.vy);if(sp>d.vm){d.vx*=d.vm/sp;d.vy*=d.vm/sp}
+        d.x+=d.vx*dt;d.y+=d.vy*dt;if(!DR.burst&&Math.hypot(d.tx-d.x,d.ty-d.y)<1.2&&sp<10){d.mv=false;d.x=d.tx;d.y=d.ty;d.vx=d.vy=0}}
+      const flying=d.mv&&DR.t>=d.delay,tl=DR.burst?1:flying?.6:d.want?1:0;d.l+=(tl-d.l)*Math.min(1,dt*7);
+      if(d.l<.03){if(!d.grounded&&!(d.mv)){ctx.globalAlpha=.1*g;ctx.fillStyle='rgb(170,175,190)';ctx.fillRect(d.x-1,d.y-1,2,2)}continue}   // switched off: a faint grey spot, hardly there
       const c=DR.rain?hsl((d.hue+DR.t*260)%360,95,64):DR.col;
-      ctx.globalAlpha=d.a*g*.5*(.86+.14*Math.sin(DR.t*6+d.ph));ctx.drawImage(sprite(c),d.x-8,d.y-8);ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.6);ctx.fillStyle='rgb(255,250,235)';ctx.fillRect(d.x-1,d.y-1,2,2)}
+      ctx.globalAlpha=d.l*g*.5*(.86+.14*Math.sin(DR.t*6+d.ph));ctx.drawImage(sprite(c),d.x-8,d.y-8);ctx.globalAlpha=Math.min(1,ctx.globalAlpha*1.6);ctx.fillStyle='rgb(255,250,235)';ctx.fillRect(d.x-1,d.y-1,2,2)}
     ctx.globalAlpha=1}
   const bat=new Map();let lastTs=0;
   function frame(ts){
@@ -1089,7 +1102,7 @@ async function init(){
       for(let i=0;i<n;i++)setTimeout(()=>launch({h:Y0*R(.3,.8)}),R(0,span));
       for(let c=0;c<(big?5:2);c++){const x=W*R(.1,.9);for(let k=0;k<7;k++)setTimeout(()=>launch({x:x+R(-30,30),vx:R(-40,40),h:Y0*R(.35,.75),kind:pick(['peony','chrysanthemum'])}),R(0,span*.5)+k*110)} // cake volleys
       for(let i=0;i<(big?14:5);i++)setTimeout(()=>burst(W*R(.05,.95),Y0*R(.08,.6)),R(0,span*.8))}};
-  window.__fx.drones={ok:()=>Q>=1,launch:dLaunch,form:dForm,burst:dBurst,release(){if(DR.list.length)DR.out=DR.t||.001},count:()=>DR.list.length};
+  window.__fx.drones={ok:()=>Q>=1,launch:dLaunch,form:dForm,burst:dBurst,release(){if(DR.list.length)DR.out=DR.t||.001},count:()=>DR.list.length,lit:()=>DR.list.filter(d=>d.want).length,moving:()=>DR.list.filter(d=>d.mv).length};
   setQ(Q);requestAnimationFrame(frame);
 })();
 
