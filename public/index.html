@@ -157,10 +157,10 @@
     body.docked .card{width:min(100%,15rem);padding:.7rem 1rem;gap:.15rem}
     body.docked .ic.big,body.docked .step[data-step="done"] .hint{display:none}
     body.docked .title{font-size:1.05rem}
-    body.docked .done-actions{margin-top:.1rem;gap:0}
-    body.docked .paid,body.docked #edit{font-size:.8rem;padding:.25rem}
+    body.docked .done-actions{margin-top:.25rem;gap:.35rem}
+    body.docked .paid{font-size:.8rem;padding:.25rem}
     body.docked .again{font-size:.68rem}
-    body.docked .chat{font-size:.85rem}
+    body.docked .go.chat,body.docked .ghost.sec.edit{min-height:2.5em;font-size:.85rem}
     body.docked .step.center{gap:.1rem}
   }
   @media (max-width:719px){body.docked .stage{padding:calc(var(--dock-top,var(--hero-h)) + .75rem) var(--r-md) var(--r-md)}}
@@ -203,7 +203,9 @@
   .pay-text{margin:0;color:var(--mute);font-size:.9rem}
   .again{color:var(--mute);opacity:.45;font-size:.75rem;text-decoration:underline;text-underline-offset:.2em}
   .again:hover{opacity:.8}
-  .chat{color:var(--accent);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor;padding:var(--space-2xs) 0}
+  .go.chat,.ghost.sec.edit{flex:none;width:100%;gap:.55em}                    /* the two buttons on the final page: stacked, full width, icon before the label */
+  .ghost.sec.edit{display:flex;align-items:center;justify-content:center;font:inherit;font-weight:700}
+  .go.chat .ic,.ghost.sec.edit .ic{width:1.2em;height:1.2em;color:inherit}
   button.again{background:none;border:0;padding:var(--space-xs);cursor:pointer;font-family:inherit;opacity:.7}
   .altbox{display:flex;flex-direction:column;align-items:center;gap:var(--space-xs);max-width:28rem}
   .paid{color:var(--ok);font-weight:600;margin:0}
@@ -233,6 +235,8 @@
   <symbol id="i-snd-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.6 7.6 0 0 1 0 10.4"/></g></symbol>
   <symbol id="i-snd-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/></g></symbol>
   <symbol id="i-envelope" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="1.6"/><path d="M4.2 7.2l7.8 6 7.8-6"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V17H5.5A2.5 2.5 0 0 1 3 14.5V7a2.5 2.5 0 0 1 2.5-2.5z"/><path d="M8 9.5h8M8 12.5h5"/></g></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.2L16.3 4.5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z"/><path d="M14.5 6.3l3.2 3.2"/></g></symbol>
   <symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5V10a2 2 0 0 0 0 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 8.2v7.6" stroke-dasharray="1.4 2.2"/></g></symbol>
   <symbol id="i-burst" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8v4M12 17.2v4M2.8 12h4M17.2 12h4M5.5 5.5l2.8 2.8M15.7 15.7l2.8 2.8M18.5 5.5l-2.8 2.8M8.3 15.7l-2.8 2.8"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></g></symbol>
 </svg>
@@ -327,8 +331,8 @@
       <p class="paid" id="paidMsg" data-i="paidMsg" hidden></p>
       <p class="pay-text" id="payText" hidden></p>
       <button type="button" class="go" id="payBtn" hidden></button>
-      <a class="chat" id="chatLink" data-i="chatLink" target="_blank" rel="noopener noreferrer" hidden></a>
-      <button type="button" class="ghost" id="edit" data-i="edit"></button>
+      <a class="go chat" id="chatLink" target="_blank" rel="noopener noreferrer" hidden><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span data-i="chatLink"></span></a>
+      <button type="button" class="ghost sec edit" id="edit"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg><span data-i="edit"></span></button>
       <a class="again" id="tikkieAgain" target="_blank" rel="noopener noreferrer" hidden></a>
       <p class="msg" id="doneMsg" role="status"></p>
     </div>
