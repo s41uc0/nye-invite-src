@@ -46,7 +46,15 @@
   #drawer h2{margin:0;font-size:1.15rem}
   label.f{display:grid;gap:.3rem;font-size:.85rem;color:var(--mute)}
   label.f input,label.f textarea{color:var(--fg);font-size:1rem}
-  textarea{resize:vertical;min-height:3.2rem}
+  .tagx{display:flex;flex-wrap:wrap;gap:.35rem}
+  .tagx span{display:inline-flex;align-items:center;gap:.35rem;background:var(--row);border-radius:99px;padding:.25rem .3rem .25rem .75rem;color:var(--fg);font-size:.9rem}
+  .tagx span button{border:0;background:#48484a;color:var(--fg);width:1.4rem;height:1.4rem;border-radius:50%;cursor:pointer;line-height:1;font:inherit;padding:0}
+  input.cb{width:100%}
+  .cbpop{position:fixed;z-index:40;background:#2c2c2e;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);overflow-y:auto;padding:.25rem}
+  .cbopt{display:flex;justify-content:space-between;gap:.75rem;padding:.5rem .65rem;border-radius:7px;cursor:pointer}
+  .cbopt.on{background:var(--acc);color:#000}
+  .cbopt small{color:var(--mute)}.cbopt.on small{color:#000a}
+  .tagx .none{color:var(--mute);padding:.25rem 0;background:none}
   .seg{display:flex;gap:.35rem;flex-wrap:wrap}
   .seg button{flex:1;min-width:4.5rem;background:var(--row);color:var(--fg);border:0;border-radius:8px;padding:.5rem;font:inherit;cursor:pointer}
   .seg button[aria-pressed=true]{background:var(--acc);color:#000;font-weight:600}
@@ -100,7 +108,7 @@ const H = {'content-type': 'application/json', 'x-admin-key': key};
 const $ = id => document.getElementById(id);
 const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); for (const k of kids.flat()) if (k != null) e.append(k); return e; };
 const BRING = {airbed: 'Air mattress', blanket: 'Blanket', pillow: 'Pillow'};
-const state = {guests: [], q: '', filter: 'all', sort: 'at', dir: 1, editing: null};
+const state = {guests: [], items: {}, q: '', filter: 'all', sort: 'at', dir: 1, editing: null};
 let toastT;
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
 
@@ -114,7 +122,7 @@ const payState = g => g.paid ? 'paid' : g.claimed ? (g.alt ? 'other' : 'clicked'
 
 async function load() {
   const d = await api('api/admin/data');
-  state.guests = d.guests;
+  state.guests = d.guests; state.items = d.items || {};
   $('upd').textContent = 'updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
   render();
 }
@@ -188,6 +196,57 @@ function renderTable() {
   if (!rows.length) $('rows').append(el('tr', {}, el('td', {colSpan: COLS.length, className: 'empty', textContent: 'No guests match.'})));
 }
 
+/* ---- combobox: one text box + a fuzzy-searched popup that opens above or below, whichever has room. Pick an option or add what you typed. ---- */
+const fold = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function fuzzy(q, t) {   // null = no match, higher = better: exact > prefix > substring > letters in order
+  q = fold(q).replace(/\s+/g, ' ').trim(); t = fold(t); if (!q) return 0;
+  const i = t.indexOf(q); if (i >= 0) return 1000 - i * 5 - (t.length - q.length) * .5 + (i === 0 ? 200 : 0);
+  let p = 0, run = 0, sc = 0;
+  for (const ch of t) { if (ch === q[p]) { run++; sc += 3 + run * 2; if (++p === q.length) return sc - t.length * .2; } else run = 0; }
+  return null;
+}
+function combobox({options, onPick, onCustom, placeholder}) {
+  const inp = el('input', {type: 'text', placeholder, maxLength: 60, autocomplete: 'off', className: 'cb'});
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-expanded', 'false');
+  let pop = null, rows = [], act = 0;
+  const close = () => { if (pop) { pop.remove(); pop = null; } inp.setAttribute('aria-expanded', 'false'); };
+  function place() {   // below when there is room (or more room than above), otherwise above
+    if (!pop) return;
+    const r = inp.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8, want = Math.min(pop.scrollHeight, 260);
+    const down = below >= want || below >= above, room = Math.max(80, Math.min(260, down ? below : above));
+    Object.assign(pop.style, {left: r.left + 'px', width: r.width + 'px', maxHeight: room + 'px', top: down ? r.bottom + 4 + 'px' : 'auto', bottom: down ? 'auto' : innerHeight - r.top + 4 + 'px'});
+  }
+  function build() {
+    const q = inp.value.replace(/\s+/g, ' ').trim();
+    const hits = options().map(o => ({o, s: fuzzy(q, o.label)})).filter(x => x.s !== null).sort((a, b) => b.s - a.s || a.o.label.localeCompare(b.o.label)).map(x => ({o: x.o}));
+    if (q && !hits.some(h => fold(h.o.label) === fold(q))) hits.push({custom: q});
+    rows = hits; act = Math.min(act, Math.max(0, rows.length - 1));
+    if (!rows.length) return close();
+    if (!pop) { pop = el('div', {className: 'cbpop', role: 'listbox'}); pop.onmousedown = e => e.preventDefault(); document.body.append(pop); inp.setAttribute('aria-expanded', 'true'); }
+    pop.replaceChildren(...rows.map((h, n) => {
+      const d = el('div', {className: 'cbopt' + (n === act ? ' on' : ''), role: 'option'});
+      if (h.custom) d.append(el('span', {textContent: `Add “${h.custom}”`}));
+      else d.append(el('span', {textContent: h.o.label}), h.o.hint != null ? el('small', {textContent: h.o.hint}) : null);
+      d.onmouseenter = () => { act = n; pop.querySelectorAll('.cbopt').forEach((x, i) => x.classList.toggle('on', i === n)); };
+      d.onclick = () => choose(h);
+      return d;
+    }));
+    place(); pop.querySelector('.on')?.scrollIntoView({block: 'nearest'});
+  }
+  function choose(h) { if (h.custom) onCustom(h.custom); else onPick(h.o.value); inp.value = ''; act = 0; build(); inp.focus(); }
+  inp.oninput = () => { act = 0; build(); };
+  inp.onfocus = () => build();
+  inp.onblur = close;
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!pop) return build(); act = (act + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; build(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (pop && rows[act]) choose(rows[act]); }
+    else if (e.key === 'Escape' && pop) { e.stopPropagation(); close(); }
+  };
+  return inp;
+}
+addEventListener('resize', () => document.querySelectorAll('.cbpop').forEach(p => p.remove()));
+addEventListener('scroll', e => { if (!(e.target.closest && e.target.closest('.cbpop'))) document.querySelectorAll('.cbpop').forEach(p => p.remove()); }, true);   // the page or drawer moved under the popup; scrolling the popup itself is fine
+
 /* ---- edit drawer ---- */
 function seg(opts, get, set) {
   const box = el('div', {className: 'seg'});
@@ -198,20 +257,37 @@ function seg(opts, get, set) {
 function openEdit(id) {
   const g = state.guests.find(x => x.id === id); if (!g) return;
   const d = {name: g.name, invitedBy: g.invitedBy, alc: g.alc, weed: g.weed, sleep: g.sleep, bring: new Set(g.bring), paid: g.paid};
-  const txt = (k) => el('textarea', {value: g[k].map(i => i.l).join(', '), rows: 2});
-  const f = {name: el('input', {value: d.name, maxLength: 60}), invitedBy: el('input', {value: d.invitedBy, maxLength: 60}), alcohol: txt('alcohol'), soft: txt('soft'), food: txt('food')};
+  // a list editor: items are kept as {k,l} objects (never split on commas); the combobox picks an existing item or adds a custom one
+  const listEd = kind => {
+    const cur = g[kind].map(i => ({k: i.k, l: i.l})), known = state.items[kind] || [];
+    const chips = el('div', {className: 'tagx'});
+    const paint = () => chips.replaceChildren(...(cur.length ? cur.map((it, n) => el('span', {}, it.l, el('button', {type: 'button', textContent: '×', title: 'Remove', onclick: () => { cur.splice(n, 1); paint(); }}))) : [el('span', {className: 'none', textContent: 'none'})]));
+    const cb = combobox({
+      placeholder: 'Search or add…',
+      options: () => known.filter(x => !cur.some(c => c.k === x.k)).map(x => ({value: x, label: x.l, hint: x.n})),
+      onPick: x => { cur.push({k: x.k, l: x.l}); paint(); },
+      onCustom: text => {
+        const x = known.find(i => i.k === text.toLowerCase() || i.l.toLowerCase() === text.toLowerCase());   // same thing someone already listed: reuse it so the totals add up
+        const it = x ? {k: x.k, l: x.l} : {k: text.toLowerCase(), l: text};
+        if (!cur.some(c => c.k === it.k)) cur.push(it);
+        paint();
+      }
+    });
+    paint();
+    return {node: el('div', {className: 'grp'}, chips, cb), get: () => cur};
+  };
+  const f = {name: el('input', {value: d.name, maxLength: 60}), invitedBy: el('input', {value: d.invitedBy, maxLength: 60}), alcohol: listEd('alcohol'), soft: listEd('soft'), food: listEd('food')};
   const yn = k => seg([['yes', 'Yes'], ['no', 'No']], v => d[k] === v, v => { d[k] = v; });
   const field = (label, node) => el('label', {className: 'f'}, label, node);
   const grp = (label, node) => el('div', {className: 'grp'}, el('span', {textContent: label}), node);
   const bring = seg(Object.entries(BRING), v => d.bring.has(v), v => { d.bring.has(v) ? d.bring.delete(v) : d.bring.add(v); });
   const paid = seg([['yes', 'Paid'], ['no', 'Not paid']], v => (v === 'yes') === d.paid, v => { d.paid = v === 'yes'; });
-  const parse = s => s.split(/[,\n]/).map(x => x.trim()).filter(Boolean).map(l => ({k: l.toLowerCase(), l}));
   const save = el('button', {type: 'button', className: 'save', textContent: 'Save'});
   save.onclick = async () => {
     save.disabled = true;
     try {
       await api('api/admin/update', {id, name: f.name.value, invitedBy: f.invitedBy.value, alc: d.alc, weed: d.weed, sleep: d.sleep || 'no', bring: [...d.bring],
-        alcohol: parse(f.alcohol.value), soft: parse(f.soft.value), food: parse(f.food.value), paid: d.paid});
+        alcohol: f.alcohol.get(), soft: f.soft.get(), food: f.food.get(), paid: d.paid});
       closeEdit(); await load(); toast('Saved');
     } catch (e) { toast('Could not save: ' + e.message); save.disabled = false; }
   };
@@ -222,13 +298,13 @@ function openEdit(id) {
     el('h2', {textContent: 'Edit guest'}),
     el('div', {className: 'meta', textContent: 'Signed up ' + new Date(g.at).toLocaleString()}),
     field('Name', f.name), field('Invited by (label only)', f.invitedBy),
-    grp('Drinks', yn('alc')), field('Alcohol (comma separated)', f.alcohol), field('Soft drinks', f.soft), field('Food', f.food),
+    grp('Drinks', yn('alc')), grp('Alcohol', f.alcohol.node), grp('Soft drinks', f.soft.node), grp('Food', f.food.node),
     grp('Smokes', yn('weed')), grp('Sleeping over', yn('sleep')), grp('Can bring', bring), grp('Payment', paid),
     el('div', {className: 'acts'}, save, cancel, del));
   state.editing = id; $('drawer').hidden = $('veil').hidden = false;
   f.name.focus();
 }
-function closeEdit() { state.editing = null; $('drawer').hidden = $('veil').hidden = true; }
+function closeEdit() { document.querySelectorAll('.cbpop').forEach(p => p.remove()); state.editing = null; $('drawer').hidden = $('veil').hidden = true; }
 $('veil').onclick = closeEdit;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit(); });
 $('q').oninput = e => { state.q = e.target.value; renderTable(); };
