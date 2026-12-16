@@ -101,6 +101,8 @@ function cleanItems(a) {
   }
   return out;
 }
+const BRING = ['airbed', 'blanket', 'pillow'];
+const cleanBring = v => Array.isArray(v) ? BRING.filter(x => v.includes(x)) : [];
 const yn = v => (v === 'yes' || v === 'no') ? v : null;
 
 // public numbers only: counts per item and head count. Names and answers stay private.
@@ -119,7 +121,7 @@ function publicState() {
   }
   return { count: guests.size, items, pay: !!(MOLLIE_KEY && PUBLIC_URL) || !!PAYMENT_URL, price: PRICE, payFirst: LINK_MODE(), payUrl: LINK_MODE() ? PAYMENT_URL : '', altOn: LINK_MODE(), altText: LINK_MODE() ? ALT_PAY : '' };
 }
-const ownView = g => ({ id: g.id, name: g.name, alc: g.alc, weed: g.weed, alcohol: g.alcohol, soft: g.soft, food: g.food, paid: !!(g.paid || g.claimed), chatUrl: CHAT_URL });
+const ownView = g => ({ id: g.id, name: g.name, alc: g.alc, weed: g.weed, sleep: g.sleep, bring: g.bring || [], alcohol: g.alcohol, soft: g.soft, food: g.food, paid: !!(g.paid || g.claimed), chatUrl: CHAT_URL });
 
 // ---- Mollie (iDEAL) ----
 async function mollie(p, opts = {}) {
@@ -192,24 +194,14 @@ function serveStatic(res, pathname) {
 
 // ---- admin ----
 const rootName = g => { const r = g.rootId && guests.get(g.rootId); return r && r.id !== g.invitedById ? r.name : ''; };   // only shown when it differs from who invited them
-function adminPage(key) {
-  const st = publicState();
-  const rows = [...guests.values()].sort((a, b) => a.at - b.at).map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.invitedBy || '')}</td><td>${esc(rootName(g))}</td><td>${g.alc === 'yes' ? esc((g.alcohol || []).map(i => i.l).join(', ')) : '<i>no alcohol</i>'}</td><td>${esc((g.soft || []).map(i => i.l).join(', '))}</td><td>${esc((g.food || []).map(i => i.l).join(', '))}</td><td>${g.weed === 'yes' ? '🌿' : ''}</td><td>${g.paid ? '✅' : g.claimed ? `🔗 ${g.alt ? 'pays another way' : 'clicked'} <button data-ok="${esc(g.id)}">verified</button>` : ''}</td><td><button data-id="${esc(g.id)}">delete</button></td></tr>`).join('');
-  const tot = kind => st.items[kind].sort((a, b) => b.n - a.n).map(i => `${esc(i.l)} <b>${i.n}</b>`).join(' · ') || '-';
-  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>NYE admin</title>
-<style>body{font:15px system-ui;margin:1.5rem;background:#111;color:#eee}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #333;padding:.4rem .6rem;text-align:left;vertical-align:top}a{color:#6cf}button{cursor:pointer}</style>
-<h1>${st.count} guests · ${[...guests.values()].filter(g => g.paid).length} verified · ${[...guests.values()].filter(g => !g.paid && g.claimed).length} clicked the link · ${[...guests.values()].filter(g => g.weed === 'yes').length} 🌿</h1>
-<p><b>Alcohol:</b> ${tot('alcohol')}</p><p><b>Soft:</b> ${tot('soft')}</p><p><b>Food:</b> ${tot('food')}</p>
-<p><a href="admin.csv?key=${encodeURIComponent(key)}">download CSV</a> · <a href="index.html">guest page</a></p>
-<table><tr><th>Name<th>Invited by<th>Counts against<th>Alcohol<th>Soft<th>Food<th>Weed<th>Paid<th></tr>${rows}</table>
-<script>document.querySelectorAll('button[data-ok]').forEach(b=>b.onclick=async()=>{await fetch('api/admin/verify',{method:'POST',headers:{'content-type':'application/json','x-admin-key':new URLSearchParams(location.search).get('key')||''},body:JSON.stringify({id:b.dataset.ok})});location.reload()});
-document.querySelectorAll('button[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this guest?'))return;
-await fetch('api/admin/delete',{method:'POST',headers:{'content-type':'application/json','x-admin-key':new URLSearchParams(location.search).get('key')||''},body:JSON.stringify({id:b.dataset.id})});location.reload()})</script>`;
-}
+const ADMIN_HTML = path.join(__dirname, 'admin.html');
+const adminPage = () => fs.readFileSync(ADMIN_HTML, 'utf8');   // a single-page dashboard; all data comes from /api/admin/data
+const adminView = g => ({ id: g.id, name: g.name, invitedBy: g.invitedBy || '', countsAgainst: rootName(g), alc: g.alc, weed: g.weed, sleep: g.sleep || '', bring: g.bring || [], alcohol: g.alcohol || [], soft: g.soft || [], food: g.food || [], paid: !!g.paid, claimed: !!g.claimed, alt: !!g.alt, at: g.at });
+const adminData = () => ({ guests: [...guests.values()].sort((a, b) => a.at - b.at).map(adminView), items: publicState().items, price: PRICE });
 function csv() {
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  return ['name,invited_by,counts_against,alcohol,soft,food,weed,paid', ...[...guests.values()].sort((a, b) => a.at - b.at).map(g =>
-    [g.name, g.invitedBy || '', rootName(g), (g.alcohol || []).map(i => i.l).join('; '), (g.soft || []).map(i => i.l).join('; '), (g.food || []).map(i => i.l).join('; '), g.weed, g.paid ? 'yes' : g.claimed ? (g.alt ? 'other way' : 'clicked') : 'no'].map(q).join(','))].join('\n');
+  return ['name,invited_by,counts_against,alcohol,soft,food,weed,sleepover,brings,paid', ...[...guests.values()].sort((a, b) => a.at - b.at).map(g =>
+    [g.name, g.invitedBy || '', rootName(g), (g.alcohol || []).map(i => i.l).join('; '), (g.soft || []).map(i => i.l).join('; '), (g.food || []).map(i => i.l).join('; '), g.weed, g.sleep || '', (g.bring || []).join('; '), g.paid ? 'yes' : g.claimed ? (g.alt ? 'other way' : 'clicked') : 'no'].map(q).join(','))].join('\n');
 }
 
 // ---- who invited you ----
@@ -297,15 +289,15 @@ const server = http.createServer(async (req, res) => {
       const b = await readJson(req);
       const id = String(b.id || '');
       if (!ID_RE.test(id)) return json(res, 400, { error: 'bad id' });
-      const name = clean(b.name, 60), alc = yn(b.alc), weed = yn(b.weed);
-      if (!name || !alc || !weed) return json(res, 400, { error: 'name, alc and weed are required' });
+      const name = clean(b.name, 60), alc = yn(b.alc), weed = yn(b.weed), sleep = yn(b.sleep);
+      if (!name || !alc || !weed || !sleep) return json(res, 400, { error: 'name, alc, weed and sleep are required' });
       const prev = guests.get(id);
       const inv = prev ? null : resolveRef(b.ref, id);
       if (!prev && !inv) return json(res, 403, { error: 'invite' });
       if (!prev && LINK_MODE() && !clicks.has(id)) return json(res, 402, { error: 'pay first' });
       if (!prev && guests.size >= MAX_GUESTS) return json(res, 409, { error: 'full' });
       const g = {
-        ...(prev || {}), ...(inv ? { invitedBy: inv.name, invitedById: inv.id, rootId: inv.rootId } : {}), ...(clicks.has(id) && !(prev && prev.claimed) ? { claimed: clicks.get(id) } : {}), ...(altIds.has(id) ? { alt: true } : {}), id, name, alc, weed, at: prev ? prev.at : Date.now(),
+        ...(prev || {}), ...(inv ? { invitedBy: inv.name, invitedById: inv.id, rootId: inv.rootId } : {}), ...(clicks.has(id) && !(prev && prev.claimed) ? { claimed: clicks.get(id) } : {}), ...(altIds.has(id) ? { alt: true } : {}), id, name, alc, weed, sleep, bring: sleep === 'yes' ? cleanBring(b.bring) : [], at: prev ? prev.at : Date.now(),
         alcohol: alc === 'yes' ? cleanItems(b.alcohol) : [], soft: cleanItems(b.soft), food: cleanItems(b.food)
       };
       guests.set(id, g); persist();
@@ -335,6 +327,27 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, 'ok');
     }
 
+    if (p === '/api/admin/data' && m === 'GET') {
+      if (!isAdmin(req, url)) return json(res, 401, { error: 'no' });
+      return json(res, 200, adminData());
+    }
+
+    if (p === '/api/admin/update' && m === 'POST') {   // admins can change any answer; only the fields that are sent are touched
+      if (!isAdmin(req, url)) return json(res, 401, { error: 'no' });
+      const b = await readJson(req), g = guests.get(String(b.id || ''));
+      if (!g) return json(res, 404, { error: 'not found' });
+      if ('name' in b) { const n = clean(b.name, 60); if (!n) return json(res, 400, { error: 'name' }); g.name = n; }
+      if ('invitedBy' in b) g.invitedBy = clean(b.invitedBy, 60);
+      for (const k of ['alc', 'weed', 'sleep']) if (k in b) { const v = yn(b[k]); if (!v) return json(res, 400, { error: k }); g[k] = v; }
+      if ('bring' in b) g.bring = cleanBring(b.bring);
+      for (const k of KINDS) if (k in b) g[k] = cleanItems(b[k]);
+      if (g.sleep !== 'yes') g.bring = [];
+      if (g.alc === 'no') g.alcohol = [];
+      if ('paid' in b) { g.paid = b.paid === true; if (g.paid) delete g.alt; }
+      persist();
+      return json(res, 200, adminView(g));
+    }
+
     if (p === '/api/admin/verify' && m === 'POST') {
       if (!isAdmin(req, url)) return json(res, 401, { error: 'no' });
       const b = await readJson(req), g = guests.get(String(b.id || ''));
@@ -347,8 +360,8 @@ const server = http.createServer(async (req, res) => {
       const b = await readJson(req); const ok = guests.delete(String(b.id || '')); persist();
       return json(res, 200, { ok });
     }
-    if (p === '/' && m === 'GET' && viaIngress(req)) return send(res, 200, adminPage(''), { 'content-type': 'text/html; charset=utf-8' });   // the Home Assistant panel shows the guest list
-    if (p === '/admin' && m === 'GET') { if (!isAdmin(req, url)) return send(res, 404, 'not found'); return send(res, 200, adminPage(url.searchParams.get('key') || ''), { 'content-type': 'text/html; charset=utf-8' }); }
+    if (p === '/' && m === 'GET' && viaIngress(req)) return send(res, 200, adminPage(), { 'content-type': 'text/html; charset=utf-8' });   // the Home Assistant panel shows the guest list
+    if (p === '/admin' && m === 'GET') { if (!isAdmin(req, url)) return send(res, 404, 'not found'); return send(res, 200, adminPage(), { 'content-type': 'text/html; charset=utf-8' }); }
     if (p === '/admin.csv' && m === 'GET') { if (!isAdmin(req, url)) return send(res, 404, 'not found'); return send(res, 200, csv(), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="nye-guests.csv"' }); }
 
     if (p.startsWith('/api/')) return json(res, 404, { error: 'no such endpoint' });

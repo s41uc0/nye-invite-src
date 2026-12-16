@@ -36,3 +36,9 @@
 - Fireworks run a lot lighter, and every light source glows (on devices that can handle it).
 - Final page: no more "Paid, thanks" line, and guests who come back hear the whole score again.
 - Hidden keys: M (score menu), U (hide the page), hold F (fireworks barrage).
+
+## 1.5.0
+
+- New question: "Sleeping over?" If yes, guests can say whether they can bring an air mattress, blanket and/or pillow, so you know what to salvage.
+- The admin page is now a single-page dashboard: totals, sleepover supplies, item charts, a searchable and filterable guest list.
+- Admins can edit any guest (name, answers, items, payment) from a side drawer, or delete them. The CSV has the new sleepover columns.

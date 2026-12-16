@@ -26,7 +26,7 @@ async function join(name, who, plain) {
   if (!inv.ok) return { ok: false, why: inv.full ? 'their invites are used up' : 'unknown inviter' };
   const id = crypto.randomBytes(16).toString('hex');
   await post('/api/pay', { id }).catch(() => {});                 // with a plain payment link the sign-up needs the link to have been opened first
-  const r = await post('/api/guest', { id, ref: inv.ref, name: plain ? name : 'TEST ' + name, alc: 'no', weed: 'no' });
+  const r = await post('/api/guest', { id, ref: inv.ref, name: plain ? name : 'TEST ' + name, alc: 'no', weed: 'no', sleep: 'yes', bring: ['pillow', 'bogus'] });
   if (r.status === 200) { made.push(id); return { ok: true }; }
   return { ok: false, why: r.json.error || 'HTTP ' + r.status };
 }

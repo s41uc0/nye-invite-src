@@ -186,6 +186,9 @@
   .choices{display:flex;gap:var(--space-xs);flex:none;width:9.5rem}
   .choice{flex:1;min-height:2.6em;border:0;border-radius:calc(var(--radius-inner) - 2px);background:var(--row);font-weight:600;cursor:pointer;transition:background .15s}
   .choice[aria-pressed=true]{background:var(--grad);color:#fff}
+  .q.bring{flex-direction:column;align-items:stretch}
+  .bring-opts{display:flex;gap:var(--space-xs)}
+  .bring-opts .choice{padding:0 var(--space-xs);font-size:.9rem}
   @media (max-width:480px){.choices{width:7.5rem}.q{padding-left:var(--space-sm)}.qt{font-size:1rem}}
 
   /* page 2: the three lists side by side so everything is in view */
@@ -251,6 +254,7 @@
     <path d="M12 17.5V22.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-snd-on" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.6 7.6 0 0 1 0 10.4"/></g></symbol>
   <symbol id="i-snd-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/></g></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 18.5v-12M3.5 15h17v3.5M20.5 15v-2.2a2.3 2.3 0 0 0-2.3-2.3H11V15"/><circle cx="7.2" cy="11.6" r="1.8"/></g></symbol>
   <symbol id="i-envelope" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="1.6"/><path d="M4.2 7.2l7.8 6 7.8-6"/></g></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5h13a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5H12l-4.5 3.5V17H5.5A2.5 2.5 0 0 1 3 14.5V7a2.5 2.5 0 0 1 2.5-2.5z"/><path d="M8 9.5h8M8 12.5h5"/></g></symbol>
   <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.2L16.3 4.5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z"/><path d="M14.5 6.3l3.2 3.2"/></g></symbol>
@@ -325,6 +329,22 @@
           <button type="button" class="choice" data-v="no" aria-pressed="false" data-i="no"></button>
         </div>
       </div>
+      <div class="q">
+        <svg class="ic" aria-hidden="true"><use href="#i-bed"/></svg>
+        <span class="qt" data-i="sleepQ"></span>
+        <div class="choices" data-key="sleep">
+          <button type="button" class="choice" data-v="yes" aria-pressed="false" data-i="yes"></button>
+          <button type="button" class="choice" data-v="no" aria-pressed="false" data-i="no"></button>
+        </div>
+      </div>
+      <div class="q bring" id="bring" hidden>
+        <span class="qt" data-i="bringQ"></span>
+        <div class="bring-opts">
+          <button type="button" class="choice" data-bring="airbed" aria-pressed="false" data-i="airbed"></button>
+          <button type="button" class="choice" data-bring="blanket" aria-pressed="false" data-i="blanket"></button>
+          <button type="button" class="choice" data-bring="pillow" aria-pressed="false" data-i="pillow"></button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -382,7 +402,7 @@ const I18N = {
     specTitle:"What are we stocking up on?", specHint:"Tap what you like. Something missing? Add it at the bottom.",
     alcohol:"Alcohol", soft:"Soft drinks", food:"Food",
     addDrink:"Add a drink…", addFood:"Add food…",
-    yes:"Yes", no:"No", next:"Continue",
+    yes:"Yes", no:"No", sleepQ:"Sleeping over?", bringQ:"Can you bring any of these? (so we know what to dig up)", airbed:"Air mattress", blanket:"Blanket", pillow:"Pillow", next:"Continue",
     count:n=>`<b>${n}</b> people said they're coming`,
     doneTitle:"You're on the list", doneSub:"See you at 9!", chatLink:"Join the group chat", edit:"Change my answers",
     payText:p=>`Last thing: pay your €${p} via iDEAL and your spot is locked in.`, payBtn:p=>`Pay €${p} via iDEAL`,
@@ -397,7 +417,7 @@ const I18N = {
     specTitle:"Wat halen we in huis?", specHint:"Tik aan waar je zin in hebt. Mis je iets? Voeg het onderaan een lijst toe.",
     alcohol:"Alcohol", soft:"Fris", food:"Eten",
     addDrink:"Drankje toevoegen…", addFood:"Eten toevoegen…",
-    yes:"Ja", no:"Nee", next:"Verder",
+    yes:"Ja", no:"Nee", sleepQ:"Blijf je slapen?", bringQ:"Kun je iets hiervan meenemen? (dan weten we wat we nog moeten regelen)", airbed:"Luchtbed", blanket:"Deken", pillow:"Kussen", next:"Verder",
     count:n=>`<b>${n}</b> mensen hebben gezegd dat ze komen`,
     doneTitle:"Je staat op de lijst", doneSub:"Tot 21:00!", chatLink:"Hop in de groepschat", edit:"Antwoorden aanpassen",
     payText:p=>`Nog even je €${p} betalen met iDEAL en je plek is geregeld.`, payBtn:p=>`Betaal €${p} met iDEAL`,
@@ -463,7 +483,7 @@ const lbl=(kind,e)=>PBY[kind][e.k]?PBY[kind][e.k][lang]:e.l;
 /* ---------- state ---------- */
 const state={srv:{alcohol:new Map(),soft:new Map(),food:new Map()},count:0,pay:false,price:'10.00',sig:'',
   sel:{alcohol:new Map(),soft:new Map(),food:new Map()},extra:{alcohol:new Map(),soft:new Map(),food:new Map()},
-  alc:null,weed:null,me:null,msg:null,step:'intro',dir:'none',saving:false,got:false}; // dir 'none': the very first render does not animate
+  alc:null,weed:null,sleep:null,bring:new Set(),me:null,msg:null,step:'intro',dir:'none',saving:false,got:false}; // dir 'none': the very first render does not animate
 const $=id=>document.getElementById(id);
 const COL={};document.querySelectorAll('.col').forEach(c=>COL[c.dataset.kind]=c);
 const ADDKEY={alcohol:'addDrink',soft:'addDrink',food:'addFood'};
@@ -570,6 +590,8 @@ function renderCount(){setTimeout(()=>window.measureHeroNow&&measureHeroNow(),0)
   }));
 }
 function renderChoices(){
+  $('bring').hidden=state.sleep!=='yes';
+  document.querySelectorAll('[data-bring]').forEach(b=>b.setAttribute('aria-pressed',String(state.bring.has(b.dataset.bring))));
   document.querySelectorAll('.choices').forEach(box=>{
     const v=state[box.dataset.key];
     box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
@@ -631,7 +653,7 @@ function renderStep(){
 function renderGo(){
   const s=state.step,b=$('go');
   $('foot').hidden=(s==='done'||s==='intro');
-  if(s==='prefs'){b.textContent=t('next');b.disabled=!($('name').value.trim()&&state.alc&&state.weed)}
+  if(s==='prefs'){b.textContent=t('next');b.disabled=!($('name').value.trim()&&state.alc&&state.weed&&state.sleep)}
   else if(s==='specify'){b.textContent=t(needsPay()?'next':state.me?'update':'go');b.disabled=state.saving}
   else if(s==='pay'){$('payFirstText').textContent=t('payFirstText',state.price);b.textContent=t('payFirstBtn',state.price);b.disabled=state.saving;$('altOpen').hidden=!state.altOn;if(!state.altOn)$('altBox').hidden=true}   // the big button next to Back is the pay link
 }
@@ -679,6 +701,9 @@ $('edit').addEventListener('click',()=>goTo('prefs','back'));
 document.querySelectorAll('.choices').forEach(box=>box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   state[box.dataset.key]=b.dataset.v;renderChoices();renderGo();
 })));
+document.querySelectorAll('[data-bring]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.bring;state.bring.has(k)?state.bring.delete(k):state.bring.add(k);renderChoices();
+}));
 document.querySelectorAll('#lang button[data-l]').forEach(b=>b.addEventListener('click',()=>{
   lang=b.dataset.l;try{localStorage.setItem('nye-lang',lang)}catch(e){}renderAll();
 }));
@@ -715,17 +740,17 @@ function applyMe(me){
   state.me=me;
   $('name').value=me.name||'';
   for(const k of KIND_LIST) state.sel[k]=new Map((me[k]||[]).map(x=>[x.k,x.l]));
-  state.alc=me.alc||null; state.weed=me.weed||null;
+  state.alc=me.alc||null; state.weed=me.weed||null; state.sleep=me.sleep||null; state.bring=new Set(me.bring||[]);
 }
 async function save(){
   if(state.saving) return;
   const name=$('name').value.trim().replace(/\s+/g,' ');
   KIND_LIST.forEach(addTyped);
-  if(!name||!state.alc||!state.weed){goTo('prefs','back');setMsg(()=>t('needName'),'err');return}
+  if(!name||!state.alc||!state.weed||!state.sleep){goTo('prefs','back');setMsg(()=>t('needName'),'err');return}
   const list=k=>[...state.sel[k]].map(([k,l])=>({k,l}));
   state.saving=true;renderGo();
   try{
-    state.me=await api('api/guest',{id:guestId,ref:state.ref,name,alc:state.alc,weed:state.weed,alcohol:state.alc==='yes'?list('alcohol'):[],soft:list('soft'),food:list('food')});
+    state.me=await api('api/guest',{id:guestId,ref:state.ref,name,alc:state.alc,weed:state.weed,sleep:state.sleep,bring:state.sleep==='yes'?[...state.bring]:[],alcohol:state.alc==='yes'?list('alcohol'):[],soft:list('soft'),food:list('food')});
     KIND_LIST.forEach(k=>state.extra[k].clear());
     await refreshState().catch(()=>{});
     KIND_LIST.forEach(renderField);renderCount();
@@ -754,7 +779,7 @@ $('form').addEventListener('submit',e=>{
   if(state.step==='intro'){checkInvite();return}
   if(state.step==='prefs'){
     if(!$('name').value.trim()){setMsg(()=>t('needName'),'err');return}
-    if(state.alc&&state.weed) goTo('specify','fwd');
+    if(state.alc&&state.weed&&state.sleep) goTo('specify','fwd');
   }else if(state.step==='specify'){if(needsPay())goTo('pay','fwd');else save()}
   else if(state.step==='pay') payNow();
 });
